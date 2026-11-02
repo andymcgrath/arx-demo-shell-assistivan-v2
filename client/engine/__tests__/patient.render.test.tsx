@@ -8,6 +8,12 @@ import PatientPortal from "@/portals/patient/index";
 import { expectMatchesFixture, startFlow } from "./harness";
 import { SCENARIOS } from "./scenarios";
 
+// Some pages build a date when the module loads (OrderTracker's ORDER_DATE). Freeze the clock before the imports run, or
+// the fixture changes every calendar day.
+vi.hoisted(() => {
+  vi.useFakeTimers({ now: new Date("2026-01-15T12:00:00.000Z"), toFake: ["Date"] });
+});
+
 /**
  * The patient portal as the patient sees it, in the default view. It mounts the real portal (portals/patient/index.tsx)
  * against the real machine and records the visible text of the screen the patient lands on, at the start, the middle,
