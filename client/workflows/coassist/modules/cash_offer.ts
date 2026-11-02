@@ -16,6 +16,7 @@ export { bridgeTrigger };
 const denyPa = (id: string, variant: "pa_denied" | "bridge"): CoaRule => ({
   id,
   on: "DENY_PA",
+  autoOnly: true,
   scope: { module: "cash_offer", props: { variant } },
   when: (d) => d.paStatus === "submitted",
   set: () => ({ paStatus: "denied" }),
