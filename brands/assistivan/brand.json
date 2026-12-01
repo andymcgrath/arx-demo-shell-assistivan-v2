@@ -264,9 +264,27 @@
       "description": "Medical benefit covers the drug and a PA is required. The Rx transfers to an assigned pharmacy and the order ends there"
     },
     {
+      "id": "iassist-buy-and-bill",
+      "flow": "iAssist_Buy_And_Bill",
+      "label": "20. iAssist Buy and Bill",
+      "description": "The HCP buys and bills under the medical benefit. eMedBV, a medical PA, and HCP-enrolled copay, with a copay claim after approval. No pharmacy, payment, or delivery. The patient consents by text and is told next steps",
+      "choices": {
+        "consent": "patient_text"
+      }
+    },
+    {
+      "id": "iassist-buy-and-bill-free-drug",
+      "flow": "iAssist_Buy_And_Bill_PAP",
+      "label": "21. iAssist Buy and Bill, Free Product",
+      "description": "eMedBV finds no medical coverage, so there is no PA or copay. The patient applies for the free drug program and a CRM agent approves it. The patient confirms an appointment date, then the drug ships to the site of care. The patient pays nothing",
+      "choices": {
+        "bi": "no_coverage"
+      }
+    },
+    {
       "id": "pres-pap",
       "flow": "PrES_PAP",
-      "label": "20. PrES PAP",
+      "label": "22. PrES PAP",
       "description": "Provider e-signature intake with PAP income-qualification (foundation placeholder, capture screens pending)"
     }
   ],
