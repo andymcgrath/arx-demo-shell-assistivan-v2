@@ -1,4 +1,5 @@
 {
+  "extends": "optional: a parent brand's slug, for example assistivan. This brand's fields merge over the parent's, so list only what differs",
   "slug": "REQUIRED: same as the folder name",
   "name": "REQUIRED: human name, tooling only",
   "title": "REQUIRED: browser tab title",
@@ -6,14 +7,19 @@
     {
       "id": "REQUIRED: unique within this brand",
       "flow": "REQUIRED: a flow id, for example CoA_DTP",
-      "label": "REQUIRED: dropdown text",
+      "label": "REQUIRED: dropdown text, numbered in order, for example 1. CoAssist DTP",
       "description": "optional",
-      "choices": { "optional fork id": "exit id" }
+      "choices": { "optional fork id": "exit id" },
+      "recipe": {
+        "modules": [{ "id": "optional: a block id, in journey order", "props": { "variant": "optional" } }],
+        "forks": ["optional: ids of the forks the demo passes through"]
+      }
     }
   ],
   "showClientTab": false,
   "manufacturer": {
     "name": "",
+    "legalName": "optional: the company's legal name for consent text. Falls back to name",
     "tagline": "",
     "logo": { "colors": "/brands/<slug>/logo-color.svg", "white": "/brands/<slug>/logo-white.svg" },
     "support": { "label": "", "phone": "" },
@@ -38,16 +44,44 @@
       "rationale": "optional: prefills Reason for Prescribing on the PA. {drug} becomes the drug display name"
     },
     "assets": { "logoColor": null, "logoWhite": null },
+    "documents": {
+      "enrollmentForm": { "file": "optional: /brands/<slug>/docs/enrollment-form.pdf", "fileName": "optional: the name screens show" },
+      "summaryOfBenefits": { "file": "optional", "fileName": "optional" },
+      "paForm": { "file": "optional: without it the PA form row is hidden", "fileName": "optional" },
+      "letterOfNecessity": { "file": "optional: without it the shared sample shows", "fileName": "optional" }
+    },
     "colors": {
       "brand": "REQUIRED: #rrggbb",
       "accent": "optional #rrggbb",
       "action": "optional #rrggbb, defaults to brand",
+      "fidelity": "optional: exact uses the colors as given, even below AA. Needs source. Default is accessible",
+      "onAction": "optional #rrggbb: text on buttons",
+      "onBrand": "optional #rrggbb: text on brand fills",
       "surfaces": {},
-      "source": "optional URL"
+      "source": "optional URL, required when fidelity is exact"
     },
     "educationVideo": { "title": "", "description": "", "thumbnail": "", "embedUrl": "" },
+    "copayOffer": {
+      "price": "optional: what the patient pays, for example $0. Without copayOffer the PES benefit pricing step is skipped",
+      "unit": "what it buys, for example 1 pen / 30 days",
+      "pharmacy": "",
+      "code": "",
+      "details": ""
+    },
     "transferPartner": { "name": "", "address": "", "city": "", "state": "", "zip": "", "phone": "" },
     "specialtyPharmacy": { "name": "", "address": "", "city": "", "state": "", "zip": "", "phone": "" }
+  },
+  "hcpSite": {
+    "programName": "optional: the whole hcpSite block is only for a brand with an HCP enrollment demo (CoA_HCP_Enroll or the PrES site)",
+    "headline": "",
+    "intro": "",
+    "support": { "headline": "", "intro": "", "roles": [{ "title": "", "body": "" }] },
+    "services": [{ "id": "", "title": "", "description": "", "enabled": true }],
+    "pharmacies": [{ "name": "optional: without it the Rx step lists the prescriber's pharmacies", "phone": "", "fax": "" }],
+    "diagnoses": [{ "code": "", "label": "" }],
+    "strengths": [""],
+    "submitted": "The line after the HCP submits. {patient} becomes the patient's first name",
+    "submittedLink": "optional: the line when the agent texts the patient later (PrES + PES). Falls back to submitted. {patient} and {drug} are filled in"
   },
   "chatbotIcon": "REQUIRED: image path or URL",
   "favicon": "/brands/<slug>/favicon.png"
