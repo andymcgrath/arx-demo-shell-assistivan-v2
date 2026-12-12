@@ -494,7 +494,7 @@ export default function DemoShell() {
 
   // The view decides which portals the shell offers and whether it splits (shell/skin.ts). The shell never reads the view.
   const { policy, toggle, setView, dataShell } = useShellView();
-  const { HeaderTools, LeftRail } = useSkin();
+  const { HeaderTools, LeftRail, StepExplainer } = useSkin();
   const visiblePortals = filterPortals(getPortals(flowType, forkChoices), policy);
 
   // Layout state
@@ -879,6 +879,7 @@ export default function DemoShell() {
             </div>
           );
         })}
+        <StepExplainer />
       </div>
     </div>
   );

@@ -152,6 +152,63 @@
       ]
     },
     {
+      "event": "SUBMIT_ADDITIONAL_MEDICATIONS",
+      "payload": {
+        "medications": []
+      },
+      "accepted": true,
+      "route": "/pa-approved",
+      "changed": {
+        "additionalMedicationsReviewed": true,
+        "additionalMedications": []
+      },
+      "newEvents": [
+        {
+          "eventType": "SUBMIT_ADDITIONAL_MEDICATIONS",
+          "portal": "patient",
+          "workflowStep": 9
+        }
+      ]
+    },
+    {
+      "event": "SUBMIT_ALLERGIES",
+      "payload": {
+        "allergies": []
+      },
+      "accepted": true,
+      "route": "/pa-approved",
+      "changed": {
+        "allergiesReviewed": true,
+        "allergies": []
+      },
+      "newEvents": [
+        {
+          "eventType": "SUBMIT_ALLERGIES",
+          "portal": "patient",
+          "workflowStep": 9
+        }
+      ]
+    },
+    {
+      "event": "ANSWER_PHARMACIST_CONSULT",
+      "payload": {
+        "requested": false
+      },
+      "accepted": true,
+      "route": "/pa-approved",
+      "changed": {
+        "pharmacistConsultAnswered": true,
+        "pharmacistConsultRequested": false
+      },
+      "newEvents": [
+        {
+          "eventType": "ANSWER_PHARMACIST_CONSULT",
+          "portal": "patient",
+          "workflowStep": 9
+        }
+      ]
+    },
+    {
       "event": "SELECT_PHARMACY",
       "payload": {
         "pharmacy": {

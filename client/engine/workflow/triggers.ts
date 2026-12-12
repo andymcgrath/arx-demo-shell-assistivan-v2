@@ -72,6 +72,13 @@ export function rulesFor(def: WorkflowDefinition, scenario: ScenarioDefinition<a
   return def.rules.filter((rule) => ruleAppliesTo(rule, scenario, def.forks ?? []));
 }
 
+/** True when the workflow would take this event now: a rule for it applies to the scenario and its precondition holds. */
+export function allowsNow(def: WorkflowDefinition, data: WorkflowData, event: { type: string; [k: string]: unknown }): boolean {
+  const scenario = def.scenarios[data.flowType];
+  if (!scenario) return false;
+  return allowedRule(rulesFor(def, scenario), data, event, scenario) !== undefined;
+}
+
 /** The first rule for the event whose precondition holds on this data. This is the rule the machine would run. */
 function allowedRule(rules: Rule[], data: WorkflowData, event: { type: string; [k: string]: unknown }, scenario: ScenarioDefinition<any>) {
   return rules.find((r) => r.on === event.type && (!r.when || holds(() => r.when!(data, event, scenario))));

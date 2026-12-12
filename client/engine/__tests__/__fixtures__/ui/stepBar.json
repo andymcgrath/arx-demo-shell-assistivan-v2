@@ -459,6 +459,36 @@
         "rxShippedStepN": 7
       },
       {
+        "after": "SUBMIT_ADDITIONAL_MEDICATIONS",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 5,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "SUBMIT_ALLERGIES",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 5,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "ANSWER_PHARMACIST_CONSULT",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 5,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
         "after": "SELECT_PHARMACY",
         "labelSet": 0,
         "done": null,

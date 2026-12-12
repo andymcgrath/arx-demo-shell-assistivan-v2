@@ -228,6 +228,25 @@ export interface Rule<E = any, C = any> {
   snapshot?: boolean;
 }
 
+/**
+ * One step of the journey a workflow tells, with what is happening behind it. Most of it (the payer, CRM staff, the provider
+ * portal) never shows on the patient's phone, so the "behind the scenes" panel reads these. `done` is judged on the data alone,
+ * so the panel never disagrees with the machine.
+ */
+export interface JourneyStep {
+  id: string;
+  label: string;
+  done: (data: WorkflowData) => boolean;
+  /** Plain words on who does the work and why. */
+  explainer: string;
+}
+
+/** A named run of steps, for example "Benefits investigation". The first step not done is where the case is. */
+export interface JourneyPhase {
+  name: string;
+  steps: JourneyStep[];
+}
+
 export interface WorkflowDefinition<C = any> {
   /** XState machine id. */
   id: string;
@@ -237,4 +256,6 @@ export interface WorkflowDefinition<C = any> {
   scenarios: Partial<Record<FlowType, ScenarioDefinition<C>>>;
   /** Scenario used when the machine starts without an input. */
   defaultFlowType: FlowType;
+  /** The journey the workflow tells, phase by phase, for the patient view's "behind the scenes" panel. Omit for none. */
+  journey?: JourneyPhase[];
 }

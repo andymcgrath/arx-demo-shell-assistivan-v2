@@ -23,6 +23,7 @@ import PatientPhoneVerification from "@/portals/patient/skins/patient/PhoneVerif
 import PatientOTPVerification from "@/portals/patient/skins/patient/OTPVerification";
 import PatientPaApprovedSms from "@/portals/patient/skins/patient/PaApprovedSms";
 import PatientPaApprovedOtp from "@/portals/patient/skins/patient/PaApprovedOtp";
+import PatientStepExplainer from "@/portals/patient/skins/patient/StepExplainer";
 
 /** The slots a skin can fill. A page for a route in the patient portal renders its slot and never checks the view. */
 export interface SkinSlots {
@@ -37,13 +38,15 @@ export interface SkinSlots {
   HeaderTools: ComponentType;
   /** The rail left of the portal panels. The patient view's phase rail guides a client. The full view shows none. */
   LeftRail: ComponentType;
+  /** The "behind the scenes" panel right of the portal panels. The full view has the CRM and the other apps to show the work. */
+  StepExplainer: ComponentType;
 }
 
 const Nothing = () => null;
 
-const DEFAULT_SKIN: SkinSlots = { Header, Footer, SMSMessage, PhoneVerification, OTPVerification, PaApprovedSms, PaApprovedOtp, HeaderTools: Nothing, LeftRail: Nothing };
+const DEFAULT_SKIN: SkinSlots = { Header, Footer, SMSMessage, PhoneVerification, OTPVerification, PaApprovedSms, PaApprovedOtp, HeaderTools: Nothing, LeftRail: Nothing, StepExplainer: Nothing };
 
-/** The patient skin changes the text-message tap cue and the two-factor screens, and adds the phase rail, with the Trigger panel behind a Presenter toggle. Everything else stays the default. */
+/** The patient skin changes the text-message tap cue and the two-factor screens, and adds the phase rail and the behind-the-scenes panel, with the Trigger panel behind a Presenter toggle. Everything else stays the default. */
 const PATIENT_SKIN: SkinSlots = {
   ...DEFAULT_SKIN,
   SMSMessage: PatientSMSMessage,
@@ -53,6 +56,7 @@ const PATIENT_SKIN: SkinSlots = {
   PaApprovedOtp: PatientPaApprovedOtp,
   HeaderTools: PresenterTools,
   LeftRail: PhaseNav,
+  StepExplainer: PatientStepExplainer,
 };
 
 const SKINS: Record<ViewId, SkinSlots> = {

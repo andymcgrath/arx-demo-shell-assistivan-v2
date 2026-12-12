@@ -1502,6 +1502,45 @@
         "changed": []
       },
       {
+        "after": "SUBMIT_ADDITIONAL_MEDICATIONS",
+        "order": [
+          "EA-14272",
+          "BI-14273",
+          "PA-14274",
+          "A-14275",
+          "FA-14276",
+          "TP-14277",
+          "PS-14278"
+        ],
+        "changed": []
+      },
+      {
+        "after": "SUBMIT_ALLERGIES",
+        "order": [
+          "EA-14272",
+          "BI-14273",
+          "PA-14274",
+          "A-14275",
+          "FA-14276",
+          "TP-14277",
+          "PS-14278"
+        ],
+        "changed": []
+      },
+      {
+        "after": "ANSWER_PHARMACIST_CONSULT",
+        "order": [
+          "EA-14272",
+          "BI-14273",
+          "PA-14274",
+          "A-14275",
+          "FA-14276",
+          "TP-14277",
+          "PS-14278"
+        ],
+        "changed": []
+      },
+      {
         "after": "SELECT_PHARMACY",
         "order": [
           "EA-14272",

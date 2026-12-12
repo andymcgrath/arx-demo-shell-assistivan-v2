@@ -24,7 +24,7 @@ export const PROGRESS_NAMES = [
   "enrollment", "sms", "otp", "consent", "bi", "pa", "appeal", "paApprovedSms", "paApprovedOtp", "pricing", "cashOffer",
   "cashOfferSms", "cashOfferSmsVerified", "paymentVerified", "shipDate", "selectedPharmacy", "pharmacyAssigned", "dispatch",
   "pharmacy", "providerNotified", "providerSmsSent", "providerSmsVerified", "pap", "papSms", "papSmsVerified", "papOtp",
-  "income", "papTransfer", "copayEnrolled", "copayClaims", "medbv", "infusionDate",
+  "income", "papTransfer", "copayEnrolled", "copayClaims", "medbv", "infusionDate", "announced", "intake", "afterDelivery",
 ] as const;
 
 /**
@@ -68,6 +68,11 @@ export function progress(d: WorkflowData): number[] {
     d.copayClaims?.length ?? 0,
     flag(d.medbvStatus),
     flag(d.infusionDate),
+    flag(d.paApprovalAnnounced),
+    // The Triage intake: how many of its three questions the patient has answered.
+    [d.additionalMedicationsReviewed, d.allergiesReviewed, d.pharmacistConsultAnswered].filter(Boolean).length,
+    // The four steps after delivery.
+    [d.firstDoseEducationViewed, d.articlesViewed, d.refillRequested, d.reVerificationAcknowledged].filter(Boolean).length,
   ];
 }
 
@@ -122,8 +127,13 @@ export function firstUnfinishedStage(flowType: FlowType, choices: Choices, data:
  * to take, and Next must not say "done" then.
  */
 export function isFinished(flowType: FlowType, choices: Choices, data: WorkflowData): boolean {
-  if (data.pharmacyStatus === "delivered") return true;
   const stages = stageProgress(flowType, choices);
+  // A delivered Rx finishes the case, unless the journey has steps the patient takes after delivery (Standard): those are the
+  // last thing the ladder does, so Next waits for them.
+  if (data.pharmacyStatus === "delivered") {
+    const k = PROGRESS_NAMES.indexOf("afterDelivery");
+    return stages.length < 2 || progress(data)[k] >= stages[stages.length - 1][k];
+  }
   if (stages.length < 2) return false;
   const have = progress(data);
   const need = stages[stages.length - 1];

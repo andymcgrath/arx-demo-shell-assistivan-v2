@@ -149,4 +149,20 @@ describe("shell header, brand that enables both views", () => {
     expect(useDemoStore.getState().view).toBe("patient");
     expect(tabLabels(header(container).querySelector("nav") as HTMLElement)).toEqual(["Patient"]);
   });
+
+  it("shows the behind-the-scenes panel in the patient view only, and says what is happening behind the current step", async () => {
+    // A Standard case, the workflow that tells a journey. The store is set before the shell mounts, so the shell starts on it.
+    const { useDemoStore } = await import("@/store/demoStore");
+    const { getWorkflowActor } = await import("@/engine/actorSingleton");
+    useDemoStore.setState({ flowType: "Fax_QS_PA_Approved" } as any);
+    await mountShell("full");
+    getWorkflowActor().send({ type: "REFERRAL_RECEIVED" } as any);
+    // The full view has the CRM and the other apps to show the work, so it has no panel.
+    expect(screen.queryByRole("complementary", { name: "Behind the scenes" })).toBeNull();
+    fireEvent.click(within(screen.getByRole("group", { name: "View" })).getByText("Patient"));
+    const panel = screen.getByRole("complementary", { name: "Behind the scenes" });
+    expect(within(panel).getByRole("heading").textContent).toBe("Enrollment");
+    fireEvent.click(within(screen.getByRole("group", { name: "View" })).getByText("Full"));
+    expect(screen.queryByRole("complementary", { name: "Behind the scenes" })).toBeNull();
+  });
 });

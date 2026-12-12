@@ -95,6 +95,39 @@
     "linkedItemLabel": "View Case"
   },
   {
+    "eventType": "SUBMIT_ADDITIONAL_MEDICATIONS",
+    "to": "Test FRM",
+    "sentAt": "Thursday, January 15, 2026 12:00 PM",
+    "subject": "Status Update: Submit Additional Medications - Test Patient",
+    "bodyParagraphs": [
+      "Submit Additional Medications occurred for Test Patient."
+    ],
+    "linkedItemId": "LIVE-CASE-AS164543",
+    "linkedItemLabel": "View Case"
+  },
+  {
+    "eventType": "SUBMIT_ALLERGIES",
+    "to": "Test FRM",
+    "sentAt": "Thursday, January 15, 2026 12:00 PM",
+    "subject": "Status Update: Submit Allergies - Test Patient",
+    "bodyParagraphs": [
+      "Submit Allergies occurred for Test Patient."
+    ],
+    "linkedItemId": "LIVE-CASE-AS164543",
+    "linkedItemLabel": "View Case"
+  },
+  {
+    "eventType": "ANSWER_PHARMACIST_CONSULT",
+    "to": "Test FRM",
+    "sentAt": "Thursday, January 15, 2026 12:00 PM",
+    "subject": "Status Update: Answer Pharmacist Consult - Test Patient",
+    "bodyParagraphs": [
+      "Answer Pharmacist Consult occurred for Test Patient."
+    ],
+    "linkedItemId": "LIVE-CASE-AS164543",
+    "linkedItemLabel": "View Case"
+  },
+  {
     "eventType": "SELECT_PHARMACY",
     "to": "Test FRM",
     "sentAt": "Thursday, January 15, 2026 12:00 PM",

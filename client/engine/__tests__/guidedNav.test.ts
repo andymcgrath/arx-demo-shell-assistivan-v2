@@ -8,7 +8,8 @@ import { defaultPayload } from "@/shell/triggerPayloads";
 import { definitionFor } from "@/workflows/definitions";
 import { stageMapFor } from "@/workflows/stageMaps";
 import { END_STATES, SCENARIOS, type Scenario } from "./scenarios";
-import { SimulatedClock, ctx, startFlow, withFrozenClock } from "./harness";
+import type { FlowType } from "@/engine/types";
+import { SimulatedClock, ctx, startFlow, withFrozenClock, type Step } from "./harness";
 
 /**
  * Guided Next (shell/guidedNav.ts). The patient view is handed to a client who drives it alone, so Next must always do
@@ -27,8 +28,23 @@ const DEMO_CHOICES: Record<string, Record<string, string>> = {
 /** Golden paths Next cannot finish, with the reason. An entry that now passes fails the test, so the list only shrinks. */
 const CANNOT_FINISH: Record<string, string> = {
   "fax-standard-pa-denied": "the Standard scenario has no denied branch, so no step leads to a denied PA",
-  "fax-standard-adherence": "the steps after delivery are the patient's own taps and gate nothing, so the phase rail's Next does not wait for them. Step 7 puts them on the rail",
-  "fax-standard-triage-intake": "the intake gates nothing, so the phase rail's Next does not wait for it and never asks the patient to answer. Step 7 puts the intake on the rail",
+};
+
+/**
+ * Screens the client reaches on the phone that a golden path may not walk: the Standard intake and the steps after delivery. The
+ * rail's Next asks for them, and the client answers with whatever the screen sends. A scenario's own steps come first, so a story that
+ * sends them keeps its answers.
+ */
+const SCREEN_TAPS: Partial<Record<FlowType, Step[]>> = {
+  Fax_QS_PA_Approved: [
+    { type: "SUBMIT_ADDITIONAL_MEDICATIONS", medications: [] },
+    { type: "SUBMIT_ALLERGIES", allergies: [] },
+    { type: "ANSWER_PHARMACIST_CONSULT", requested: false },
+    { type: "VIEW_FIRST_DOSE_EDUCATION" },
+    { type: "VIEW_ARTICLES" },
+    { type: "REQUEST_REFILL" },
+    { type: "ACKNOWLEDGE_REVERIFICATION" },
+  ],
 };
 
 function playWithNext(scenario: Scenario) {
@@ -37,7 +53,11 @@ function playWithNext(scenario: Scenario) {
   const actor = startFlow(scenario.flowType, { clock, ...(Object.keys(choices).length ? { choices } : {}) });
   const def = definitionFor(scenario.flowType)!;
   const stages = stageMapFor(scenario.flowType);
-  const phoneSteps = [...scenario.steps];
+  // The client reaches these screens while Next waits, so they come before the story's back-office steps: the story's own answer
+  // where it has one, then the screen's default.
+  const taps = SCREEN_TAPS[scenario.flowType] ?? [];
+  const isTap = (s: Step) => taps.some((t) => t.type === s.type);
+  const phoneSteps = [...scenario.steps.filter(isTap), ...taps, ...scenario.steps.filter((s) => !isTap(s))];
   const log: string[] = [];
   const data = () => ctx(actor).workflowData;
   const finish = (stuck?: string) => {
@@ -136,9 +156,41 @@ describe("what Next says", () => {
     });
   });
 
+  it("waits for the patient after delivery on a Standard case, and says done once they have taken every step", () => {
+    withFrozenClock(() => {
+      const base = SCENARIOS.find((s) => s.name === "fax-standard-pa-approved")!;
+      const actor = startFlow(base.flowType);
+      for (const { type, ...payload } of base.steps) actor.send({ type, ...payload } as any);
+      const data = ctx(actor).workflowData;
+      // Delivered, but the patient has not seen the first-dose guide, the articles, the refill, or the placeholder.
+      expect(isFinished(base.flowType, data.choices, data)).toBe(false);
+      expect(nextStep(base.flowType, data, [])).toMatchObject({ kind: "patient" });
+      actor.stop();
+    });
+  });
+
+  it("asks the patient for the Standard intake before it picks the pharmacy", () => {
+    withFrozenClock(() => {
+      const actor = startFlow("Fax_QS_PA_Approved");
+      const steps = [
+        { type: "REFERRAL_RECEIVED" }, { type: "INVITE" }, { type: "VERIFY_SMS" }, { type: "VERIFY_OTP" }, { type: "CONFIRM_CONSENT" },
+        { type: "COMPLETE_BI", result: "coverage_found" }, { type: "SUBMIT_PA" }, { type: "APPROVE_PA" }, { type: "ANNOUNCE_PA_APPROVED" },
+      ];
+      for (const { type, ...payload } of steps) actor.send({ type, ...payload } as any);
+      const def = definitionFor("Fax_QS_PA_Approved")!;
+      const rows = () => triggerRows(def, ctx(actor).workflowData, stageMapFor("Fax_QS_PA_Approved"), defaultPayload);
+      // The CRM could pick the pharmacy now, but the intake comes first in the story, so Next sends the client to the phone.
+      expect(rows().some((r) => r.event === "SELECT_PHARMACY")).toBe(true);
+      expect(nextStep("Fax_QS_PA_Approved", ctx(actor).workflowData, rows())).toMatchObject({ kind: "patient" });
+      for (const e of [{ type: "SUBMIT_ADDITIONAL_MEDICATIONS" }, { type: "SUBMIT_ALLERGIES" }, { type: "ANSWER_PHARMACIST_CONSULT" }]) actor.send(e as any);
+      expect(nextStep("Fax_QS_PA_Approved", ctx(actor).workflowData, rows())).toMatchObject({ kind: "fire", row: { event: "SELECT_PHARMACY" } });
+      actor.stop();
+    });
+  });
+
   it("says done on the last stage", () => {
     withFrozenClock(() => {
-      const scenario = SCENARIOS.find((s) => s.name === "fax-standard-pa-approved")!;
+      const scenario = SCENARIOS.find((s) => s.name === "fax-standard-adherence")!;
       const actor = startFlow(scenario.flowType);
       for (const { type, ...payload } of scenario.steps) actor.send({ type, ...payload } as any);
       const data = ctx(actor).workflowData;

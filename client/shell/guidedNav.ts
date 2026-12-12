@@ -7,7 +7,8 @@
  */
 import type { FlowType, WorkflowData } from "@/engine/types";
 import { derivePatientRoute } from "@/engine/WorkflowEngine";
-import { isFireable, type TriggerRow } from "@/engine/workflow/triggers";
+import { allowsNow, isFireable, sourcePortal, rulesFor, type TriggerRow } from "@/engine/workflow/triggers";
+import { definitionFor } from "@/workflows/definitions";
 import { screenMapFor } from "@/workflows/screenMaps";
 import { jumpEvents, stageList } from "./stageJump";
 import { firstUnfinishedStage, isFinished, PROGRESS_NAMES, progress } from "./stageAt";
@@ -23,11 +24,25 @@ export type NextStep =
   | { kind: "done" };
 
 /** The events a stage adds to the one before it, in ladder order. Ladders build on the stage before. */
-function addedEvents(flowType: FlowType, stage: number, choices: Record<string, string> | undefined): string[] {
+function addedLadder(flowType: FlowType, stage: number, choices: Record<string, string> | undefined) {
   const before = stage > 1 ? jumpEvents(flowType, stage - 1, choices).length : 0;
-  return jumpEvents(flowType, stage, choices)
-    .slice(before)
-    .map((e) => e.type);
+  return jumpEvents(flowType, stage, choices).slice(before);
+}
+
+/**
+ * True when a patient step comes before `index` in the stage's ladder and the workflow would take it now. The patient has not
+ * done it, so Next waits for them on the phone and does not run the back-office step that follows it. Without this, Next would
+ * pick the pharmacy before the patient answered the intake the ladder puts first.
+ */
+function patientTurnBefore(flowType: FlowType, data: WorkflowData, ladder: { type: string; [k: string]: unknown }[], index: number): boolean {
+  const def = definitionFor(flowType);
+  const scenario = def?.scenarios[flowType];
+  if (!def || !scenario) return false;
+  const rules = rulesFor(def, scenario);
+  return ladder.slice(0, index).some((e) => {
+    const rule = rules.find((r) => r.on === e.type);
+    return !!rule && sourcePortal(rule) === "patient" && allowsNow(def, data, e);
+  });
 }
 
 /** The label of the screen the patient is on, from the workflow's screen list. Undefined when it has none. */
@@ -41,7 +56,8 @@ export function nextStep(flowType: FlowType, data: WorkflowData, rows: TriggerRo
   // before the PA is decided, because that is how every ladder (and the presenter's jump menu) plays it.
   const todo = firstUnfinishedStage(flowType, choices, data);
   const onLast = todo === null || todo >= stageList(flowType, choices).length;
-  const wanted = todo === null ? [] : addedEvents(flowType, todo, choices);
+  const ladder = todo === null ? [] : addedLadder(flowType, todo, choices);
+  const wanted = ladder.map((e) => e.type);
   // A step that moves the case on: an agent step always does, a manual step does when it sets a field that is further along.
   // A claim can be filed again and again. Filing another is not moving on.
   const have = progress(data);
@@ -53,12 +69,14 @@ export function nextStep(flowType: FlowType, data: WorkflowData, rows: TriggerRo
     const hits = names.map((n) => wanted.indexOf(n)).filter((i) => i >= 0);
     return hits.length ? Math.min(...hits) : Infinity;
   };
-  const row = rows
+  const picked = rows
     .filter(isFireable)
     .map((r) => ({ r, at: position(r) }))
     .filter((x) => x.at !== Infinity)
-    .sort((a, b) => a.at - b.at)[0]?.r;
-  if (row) return { kind: "fire", row };
+    .sort((a, b) => a.at - b.at)[0];
+  const row = picked?.r;
+  const waitsForPatient = !!picked && patientTurnBefore(flowType, data, ladder, picked.at);
+  if (row && !waitsForPatient) return { kind: "fire", row };
 
   // The list can end before the story does (a transfer, then the fulfilment steps). On the last stage, send what still moves the case on.
   if (onLast) {

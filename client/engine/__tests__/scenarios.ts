@@ -100,7 +100,7 @@ export const SCENARIOS: Scenario[] = [
     ],
   },
   // Standard through to the end of the journey: an agent announces the approved PA, and after delivery the patient watches the
-  // first-dose guide, opens the articles, requests a refill, and opens the re-verification placeholder.
+  // first-dose guide, opens the articles, requests a refill, and opens the re-verification placeholder. The intake comes after the announcement.
   {
     name: "fax-standard-adherence",
     endsAt: "adherence_complete",
@@ -110,6 +110,7 @@ export const SCENARIOS: Scenario[] = [
       { type: "COMPLETE_BI", result: "coverage_found" },
       { type: "SUBMIT_PA" }, { type: "APPROVE_PA" },
       { type: "ANNOUNCE_PA_APPROVED" },
+      { type: "SUBMIT_ADDITIONAL_MEDICATIONS", medications: [] }, { type: "SUBMIT_ALLERGIES", allergies: [] }, { type: "ANSWER_PHARMACIST_CONSULT", requested: false },
       { type: "SELECT_PHARMACY", pharmacy: PHARMACY },
       ...fulfillment,
       { type: "VIEW_FIRST_DOSE_EDUCATION" }, { type: "VIEW_ARTICLES" }, { type: "REQUEST_REFILL" }, { type: "ACKNOWLEDGE_REVERIFICATION" },

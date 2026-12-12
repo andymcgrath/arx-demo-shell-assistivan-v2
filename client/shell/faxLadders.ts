@@ -11,7 +11,8 @@
  * manual, so its ladder does send SUBMIT_PA (the provider acts after an email).
  *
  * Standard: 2 patient enrolled (BI running), 3 same, 4 BI complete and PA submitted,
- * 5 PA approved, 6 pharmacy picked and filling, 7 shipped, 8 delivered.
+ * 5 PA approved, announced, and the patient's intake answered, 6 pharmacy picked and filling, 7 shipped,
+ * 8 delivered and the patient's steps after delivery taken.
  * PAP: 2 patient enrolled (BI running), 3 same, 4 BI back with no insurance and the
  * application update, income verified, 5 address, date and pharmacy,
  * 6 filling, 7 shipped, 8 delivered.
@@ -67,11 +68,25 @@ export function faxStageEvents(workflow: "standard" | "pap", stage: number, choi
     if (upTo(6)) out.push(ev("FILL_RX", "crm"));
   } else {
     if (upTo(4)) out.push(ev("COMPLETE_BI", "crm", { result: "coverage_found" }), ev("SUBMIT_PA", "provider"));
-    if (upTo(5)) out.push(ev("APPROVE_PA", "crm"));
+    // The approval, the agent's announcement, then the patient's three intake answers (an empty answer counts as asked).
+    // The intake comes before the pharmacy so the story keeps its order: Next prompts the phone, then the CRM picks.
+    if (upTo(5)) {
+      out.push(
+        ev("APPROVE_PA", "crm"),
+        ev("ANNOUNCE_PA_APPROVED", "crm"),
+        ev("SUBMIT_ADDITIONAL_MEDICATIONS", "patient", { medications: [] }),
+        ev("SUBMIT_ALLERGIES", "patient", { allergies: [] }),
+        ev("ANSWER_PHARMACIST_CONSULT", "patient", { requested: false }),
+      );
+    }
     if (upTo(6)) out.push(ev("SELECT_PHARMACY", "crm", { pharmacy: STANDARD_PHARMACY }), ev("FILL_RX", "crm"));
   }
 
   if (upTo(7)) out.push(ev("READY_RX", "field"), ev("SHIP_RX", "crm"));
   if (upTo(8)) out.push(ev("DELIVER_RX", "crm"));
+  // Standard only: the patient's four taps after delivery.
+  if (upTo(8) && workflow === "standard") {
+    out.push(ev("VIEW_FIRST_DOSE_EDUCATION", "patient"), ev("VIEW_ARTICLES", "patient"), ev("REQUEST_REFILL", "patient"), ev("ACKNOWLEDGE_REVERIFICATION", "patient"));
+  }
   return out;
 }
