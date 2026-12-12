@@ -165,6 +165,17 @@ export interface WorkflowData {
   medbvStatus?: 'complete';
   /** iAssist_Buy_And_Bill only: the copay claims the HCP filed, oldest first. Absent until the first claim. */
   copayClaims?: CopayClaim[];
+  /**
+   * Standard (fax) only: Triage's clinical intake, asked of the patient once the PA is approved. Each flag flips when the
+   * patient answers (a list, "none", or "no thanks" all count: the point is that they were asked). The lists and the answer
+   * keep what they entered. Optional so a workflow with no intake carries none of it.
+   */
+  additionalMedicationsReviewed?: boolean;
+  additionalMedications?: string[];
+  allergiesReviewed?: boolean;
+  allergies?: string[];
+  pharmacistConsultAnswered?: boolean;
+  pharmacistConsultRequested?: boolean;
   /** iAssist_Buy_And_Bill only: when the HCP enrolled the patient in copay. */
   copayEnrolledAt?: string;
   /** iAssist Buy and Bill, patient consent by text: the household the patient confirmed in the patient app. */

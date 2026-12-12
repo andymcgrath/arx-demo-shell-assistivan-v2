@@ -7,6 +7,14 @@
       "after 12: DELIVER_RX": "Technical Help\nImportant Safety Information\nPrescribing Information\nMay 30, 10:00 AM\nYour medication has arrived!\n🚚\nIt's time to get ready for your first dose.\nBefore starting, review the step-by-step guide to learn how to store, prepare, and take\nAssistivan\nsafely.\nReview guide\nHave questions? Start a chat\nPrescriptions\nView all\nReview prescribing information\nSuggested for you\nWhat makes\nAssistivan\ndifferent?\nWe know everybody has a unique journey and experience — but sometimes it helps to hear from someone like you.\nLearn more\nPatient assistance & medication access program\nLegal\nPrivacy Policy\nTerms of Use\nSupport\nContact Us\n877-450-4412\nSafety\nImportant Safety Info\nPrescribing Information\n©2026 AssistRx. All Rights Reserved. Intended for US residents only."
     }
   },
+  "fax-standard-triage-intake": {
+    "flowType": "Fax_QS_PA_Approved",
+    "points": {
+      "after (start)": "Thursday, January 15\n12:00\nSwipe up to open",
+      "after 7: APPROVE_PA": "Technical Help\nImportant Safety Information\nPrescribing Information\nJan 15\n,\n12:00 PM\nGreat news! Assistivan is covered by your insurance\nRx\nNow we can arrange for delivery. Complete a short form and choose a delivery date that works for you.\nSchedule delivery now\nPrescriptions\nView all\nPending delivery\nSuggested for you\nGet ready for\nAssistivan\nLearn everything you need to know about your new prescription — from how to store it properly to how to take it safely.\nWe'll guide you step by step so you feel prepared from day one.\nLearn more\nPatient assistance & medication access program\nLegal\nPrivacy Policy\nTerms of Use\nSupport\nContact Us\n877-450-4412\nSafety\nImportant Safety Info\nPrescribing Information\n©2026 AssistRx. All Rights Reserved. Intended for US residents only.",
+      "after 15: DELIVER_RX": "Technical Help\nImportant Safety Information\nPrescribing Information\nMay 30, 10:00 AM\nYour medication has arrived!\n🚚\nIt's time to get ready for your first dose.\nBefore starting, review the step-by-step guide to learn how to store, prepare, and take\nAssistivan\nsafely.\nReview guide\nHave questions? Start a chat\nPrescriptions\nView all\nReview prescribing information\nSuggested for you\nWhat makes\nAssistivan\ndifferent?\nWe know everybody has a unique journey and experience — but sometimes it helps to hear from someone like you.\nLearn more\nPatient assistance & medication access program\nLegal\nPrivacy Policy\nTerms of Use\nSupport\nContact Us\n877-450-4412\nSafety\nImportant Safety Info\nPrescribing Information\n©2026 AssistRx. All Rights Reserved. Intended for US residents only."
+    }
+  },
   "fax-standard-pres": {
     "flowType": "Fax_QS_PA_Approved",
     "points": {

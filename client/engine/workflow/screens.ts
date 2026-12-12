@@ -172,6 +172,16 @@ export function routedPaths(map: ScreenMap, flowType: FlowType): string[] {
   return [...new Set([...paths, map.fallback])];
 }
 
+/**
+ * The screen after `path` in the catalog, for a screen the patient moves on from by a tap. The catalog is the order, so a screen
+ * never names its successor. Undefined when `path` is the last screen or is not in this scenario's catalog.
+ */
+export function nextPath(map: ScreenMap, flowType: FlowType, path: string): string | undefined {
+  const shown = map.screens.filter((s) => appliesTo(map, s, flowType));
+  const at = shown.findIndex((s) => s.path === path);
+  return at === -1 ? undefined : shown[at + 1]?.path;
+}
+
 /** True when the patient portal should leave the patient on this screen for this scenario. */
 export function isSticky(map: ScreenMap, flowType: FlowType, path: string): boolean {
   return map.screens.some((s) => s.path === path && s.sticky === true && appliesTo(map, s, flowType));

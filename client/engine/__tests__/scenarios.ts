@@ -33,6 +33,9 @@ const paApprovedReverify: Step[] = [{ type: "VERIFY_PA_APPROVED_SMS" }, { type: 
 export const END_STATES = {
   /** The Rx was delivered. */
   delivered: (d: WorkflowData) => d.pharmacyStatus === "delivered",
+  /** The Rx was delivered, and the patient answered Triage's three intake questions on the way (Standard). */
+  triage_intake_answered: (d: WorkflowData) =>
+    d.pharmacyStatus === "delivered" && !!d.additionalMedicationsReviewed && !!d.allergiesReviewed && !!d.pharmacistConsultAnswered && d.pharmacistConsultRequested === true,
   /** The PA was denied and the scenario stops there. */
   pa_denied: (d: WorkflowData) => d.paStatus === "denied" && d.pharmacyStatus === "none",
   /** The Rx went to the provider, and the patient verified the transfer SMS. */
@@ -72,6 +75,23 @@ export const SCENARIOS: Scenario[] = [
       { type: "REFERRAL_RECEIVED" }, { type: "INVITE" }, ...verifyIdentity,
       { type: "COMPLETE_BI", result: "coverage_found" },
       { type: "SUBMIT_PA" }, { type: "APPROVE_PA" },
+      { type: "SELECT_PHARMACY", pharmacy: PHARMACY },
+      ...fulfillment,
+    ],
+  },
+  // Standard with the patient's Triage intake: other medications, allergies, then a pharmacist call, once the PA is approved
+  // and before the pharmacy fills. The intake gates nothing, so the golden path above runs without it.
+  {
+    name: "fax-standard-triage-intake",
+    endsAt: "triage_intake_answered",
+    flowType: "Fax_QS_PA_Approved",
+    steps: [
+      { type: "REFERRAL_RECEIVED" }, { type: "INVITE" }, ...verifyIdentity,
+      { type: "COMPLETE_BI", result: "coverage_found" },
+      { type: "SUBMIT_PA" }, { type: "APPROVE_PA" },
+      { type: "SUBMIT_ADDITIONAL_MEDICATIONS", medications: ["Metformin", "Vitamin D"] },
+      { type: "SUBMIT_ALLERGIES", allergies: ["Penicillin"] },
+      { type: "ANSWER_PHARMACIST_CONSULT", requested: true },
       { type: "SELECT_PHARMACY", pharmacy: PHARMACY },
       ...fulfillment,
     ],

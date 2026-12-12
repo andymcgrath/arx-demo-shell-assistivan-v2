@@ -27,6 +27,11 @@ export const STANDARD_SCREENS: ScreenMap = {
     { path: "/pa-denied", label: "PA Denied / Appeal", group: "Prior authorization" },
     { path: "/pa-approved", label: "PA Approved", group: "Prior authorization" },
 
+    // Triage intake. The patient reaches them by tap, in this order. `nextPath` reads it, so the order lives here and nowhere else.
+    { path: "/additional-medications", label: "Additional Medications", group: "Triage intake", sticky: true },
+    { path: "/allergies", label: "Allergies", group: "Triage intake", sticky: true },
+    { path: "/pharmacist-consult", label: "Pharmacist Consult", group: "Triage intake", sticky: true },
+
     { path: "/delivery-address", label: "Delivery Address", group: "{program} order", sticky: true },
     { path: "/delivery-date", label: "Delivery Date", group: "{program} order", sticky: true },
     { path: "/delivery-confirmation", label: "Order Confirmation", group: "{program} order", sticky: true },

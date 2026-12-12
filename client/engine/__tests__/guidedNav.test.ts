@@ -27,6 +27,7 @@ const DEMO_CHOICES: Record<string, Record<string, string>> = {
 /** Golden paths Next cannot finish, with the reason. An entry that now passes fails the test, so the list only shrinks. */
 const CANNOT_FINISH: Record<string, string> = {
   "fax-standard-pa-denied": "the Standard scenario has no denied branch, so no step leads to a denied PA",
+  "fax-standard-triage-intake": "the intake gates nothing, so the phase rail's Next does not wait for it and never asks the patient to answer. Step 7 puts the intake on the rail",
 };
 
 function playWithNext(scenario: Scenario) {

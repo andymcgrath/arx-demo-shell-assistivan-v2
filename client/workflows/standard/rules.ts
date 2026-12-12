@@ -64,6 +64,35 @@ export const STANDARD_RULES: IntakeRule[] = [
   },
   { on: "LEAVE_STAGE", snapshot: false, when: (_d, e) => e.stage === "PA", cancel: ["pa-decision"] },
 
+  // ── Triage intake (patient) ────────────────────────────────────────
+  // Three questions the pharmacy needs before it fills: other medications, allergies, and whether the patient wants a pharmacist
+  // call. They are the patient's own taps (`patient` trigger), in this order, once the PA is approved. Inline here until a second
+  // scenario needs them (CLAUDE.md rule 6). They gate nothing downstream: a patient who skips them is still filled.
+  {
+    id: "triage.additional_medications",
+    on: "SUBMIT_ADDITIONAL_MEDICATIONS",
+    scenarios: ["Fax_QS_PA_Approved"],
+    when: (d) => d.paStatus === "approved" && !d.additionalMedicationsReviewed,
+    set: (_d, e) => ({ additionalMedicationsReviewed: true, additionalMedications: Array.isArray(e.medications) ? (e.medications as string[]) : [] }),
+    emit: { portal: "patient", step: 9 },
+  },
+  {
+    id: "triage.allergies",
+    on: "SUBMIT_ALLERGIES",
+    scenarios: ["Fax_QS_PA_Approved"],
+    when: (d) => d.paStatus === "approved" && !!d.additionalMedicationsReviewed && !d.allergiesReviewed,
+    set: (_d, e) => ({ allergiesReviewed: true, allergies: Array.isArray(e.allergies) ? (e.allergies as string[]) : [] }),
+    emit: { portal: "patient", step: 9 },
+  },
+  {
+    id: "triage.pharmacist_consult",
+    on: "ANSWER_PHARMACIST_CONSULT",
+    scenarios: ["Fax_QS_PA_Approved"],
+    when: (d) => d.paStatus === "approved" && !!d.allergiesReviewed && !d.pharmacistConsultAnswered,
+    set: (_d, e) => ({ pharmacistConsultAnswered: true, pharmacistConsultRequested: !!e.requested }),
+    emit: { portal: "patient", step: 9 },
+  },
+
   // ── Pharmacy and fulfillment ───────────────────────────────────────
   {
     // The CRM Triage tab picks the pharmacy.
