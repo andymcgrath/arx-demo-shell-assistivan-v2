@@ -23,7 +23,7 @@ import PatientPhoneVerification from "@/portals/patient/skins/patient/PhoneVerif
 import PatientOTPVerification from "@/portals/patient/skins/patient/OTPVerification";
 import PatientPaApprovedSms from "@/portals/patient/skins/patient/PaApprovedSms";
 import PatientPaApprovedOtp from "@/portals/patient/skins/patient/PaApprovedOtp";
-import PatientStepExplainer from "@/portals/patient/skins/patient/StepExplainer";
+import PatientStepExplainer from "./StepExplainer";
 
 /** The slots a skin can fill. A page for a route in the patient portal renders its slot and never checks the view. */
 export interface SkinSlots {

@@ -244,6 +244,8 @@ export interface JourneyStep {
 /** A named run of steps, for example "Benefits investigation". The first step not done is where the case is. */
 export interface JourneyPhase {
   name: string;
+  /** A short line under the phase title, for example a turnaround time. */
+  note?: string;
   steps: JourneyStep[];
 }
 

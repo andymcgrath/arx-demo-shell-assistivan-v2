@@ -7,6 +7,7 @@ export type JourneyStatus = "done" | "current" | "pending";
 
 export interface PhaseView {
   name: string;
+  note?: string;
   steps: (JourneyStep & { status: JourneyStatus })[];
 }
 
@@ -22,6 +23,7 @@ export function journeyAt(journey: JourneyPhase[], data: WorkflowData): JourneyV
   let phaseIndex = -1;
   const phases = journey.map((phase, p) => ({
     name: phase.name,
+    note: phase.note,
     steps: phase.steps.map((step) => {
       const done = step.done(data);
       let status: JourneyStatus = done ? "done" : "pending";

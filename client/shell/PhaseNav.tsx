@@ -6,6 +6,9 @@ import { stageAt } from "./stageAt";
 import { stageList } from "./stageJump";
 import { useStageJump } from "./useStageJump";
 import { useTriggerRows } from "./useTriggerRows";
+import { definitionFor } from "@/workflows/definitions";
+import { useDemoStore } from "@/store/demoStore";
+import JourneyRail from "./JourneyRail";
 
 /**
  * The patient view's phase rail, for a client driving the demo alone. It lists the scenario's stages, marks where the case
@@ -14,7 +17,7 @@ import { useTriggerRows } from "./useTriggerRows";
  * stage menu uses. Everything it shows is read from the workflow: the stage list (shell/stageJump.ts), the stage the case
  * is on (shell/stageAt.ts), and the step Next takes (shell/guidedNav.ts).
  */
-export default function PhaseNav() {
+function StageLadderNav() {
   const { data, rows, fire } = useTriggerRows();
   const jump = useStageJump();
   const stages = useMemo(() => stageList(data.flowType, data.choices), [data.flowType, data.choices]);
@@ -92,4 +95,11 @@ export default function PhaseNav() {
       </div>
     </aside>
   );
+}
+
+/** The patient view's rail. A workflow that tells a journey gets the phase rail. Any other gets the stage ladder. */
+export default function PhaseNav() {
+  const flowType = useDemoStore((s) => s.flowType);
+  const journey = definitionFor(flowType)?.journey;
+  return journey?.length ? <JourneyRail journey={journey} /> : <StageLadderNav />;
 }

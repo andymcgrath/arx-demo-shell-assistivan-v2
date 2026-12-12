@@ -54,6 +54,8 @@ async function mountShell(view?: ViewId) {
   );
 }
 
+/** The patient view has no portal tabs. The header names the demo, and the one portal is the patient's. */
+const onlyPatient = (container: HTMLElement) => !header(container).querySelector("nav") && /Patient Portal Demo/.test(header(container).textContent ?? "");
 const tabLabels = (nav: HTMLElement) => within(nav).getAllByRole("button").map((b) => b.textContent?.trim());
 const header = (c: HTMLElement) => c.querySelector("header") as HTMLElement;
 const layoutButtons = (c: HTMLElement) => ["Single", "Split 2", "Split 3"].map((t) => c.querySelector(`button[title="${t}"]`));
@@ -95,7 +97,7 @@ describe("shell header, brand that enables both views", () => {
 
   it("shows the patient portal alone in the patient view, with no layout buttons", async () => {
     const { container } = await mountShell("patient");
-    expect(tabLabels(header(container).querySelector("nav") as HTMLElement)).toEqual(["Patient"]);
+    expect(onlyPatient(container)).toBe(true);
     expect(layoutButtons(container).some(Boolean)).toBe(false);
     expect(screen.getByRole("group", { name: "View" })).toBeTruthy();
     // The client drives it with the phase rail. The Trigger panel is a presenter tool, off until switched on.
@@ -114,7 +116,7 @@ describe("shell header, brand that enables both views", () => {
     const { getWorkflowActor } = await import("@/engine/actorSingleton");
     const before = JSON.stringify((getWorkflowActor().getSnapshot().context as any).workflowData);
     fireEvent.click(within(screen.getByRole("group", { name: "View" })).getByText("Patient"));
-    expect(tabLabels(header(container).querySelector("nav") as HTMLElement)).toEqual(["Patient"]);
+    expect(onlyPatient(container)).toBe(true);
     fireEvent.click(within(screen.getByRole("group", { name: "View" })).getByText("Full"));
     expect(tabLabels(header(container).querySelector("nav") as HTMLElement)).toContain("HUB / CRM");
     expect(JSON.stringify((getWorkflowActor().getSnapshot().context as any).workflowData)).toBe(before);
@@ -135,7 +137,7 @@ describe("shell header, brand that enables both views", () => {
     fireEvent.change(picker, { target: { value: other.value } });
     expect(useDemoStore.getState().demoId).toBe(other.value);
     expect(useDemoStore.getState().view).toBe("patient");
-    expect(tabLabels(header(container).querySelector("nav") as HTMLElement)).toEqual(["Patient"]);
+    expect(onlyPatient(container)).toBe(true);
   });
 
   it("keeps the view on Reset All and on a stage jump", async () => {
@@ -147,7 +149,7 @@ describe("shell header, brand that enables both views", () => {
     fireEvent.click(within(header(container)).getByRole("button", { name: /Reset/ }));
     fireEvent.click(screen.getByText(/Stage 2:/));
     expect(useDemoStore.getState().view).toBe("patient");
-    expect(tabLabels(header(container).querySelector("nav") as HTMLElement)).toEqual(["Patient"]);
+    expect(onlyPatient(container)).toBe(true);
   });
 
   it("shows the behind-the-scenes panel in the patient view only, and says what is happening behind the current step", async () => {

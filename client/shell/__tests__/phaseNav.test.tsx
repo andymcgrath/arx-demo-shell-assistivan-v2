@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { getWorkflowActor, switchWorkflow, useActorStore } from "@/engine/actorSingleton";
 import { WorkflowProvider } from "@/engine/WorkflowProvider";
 import PhaseNav from "@/shell/PhaseNav";
+import { useDemoStore } from "@/store/demoStore";
 import { stageList } from "@/shell/stageJump";
 
 /**
@@ -16,6 +17,7 @@ let actor: ReturnType<typeof getWorkflowActor>;
 const data = () => ((useActorStore.getState().actor as any).getSnapshot().context as any).workflowData;
 
 beforeEach(() => {
+  useDemoStore.setState({ flowType: "Fax_QS_PA_Approved" });
   vi.useFakeTimers({ now: new Date("2026-01-15T12:00:00.000Z") });
   sessionStorage.clear();
   // The app's own actor, so a jump (which resets it) acts on the one the rail reads.
@@ -39,12 +41,12 @@ const next = () => screen.getByRole("button", { name: /^Next/ }) as HTMLButtonEl
 const back = () => screen.getByRole("button", { name: /^Back/ }) as HTMLButtonElement;
 
 describe("phase rail", () => {
-  it("lists the scenario's stages and marks the first as the one the case is on", () => {
+  it("lists the journey's phases and marks the first step the case is on", () => {
     mount();
-    const stages = stageList("Fax_QS_PA_Approved", undefined);
-    for (const { label } of stages) expect(screen.getByText(label)).toBeTruthy();
-    expect(screen.getByText(`Stage 1 of ${stages.length}`)).toBeTruthy();
-    expect(screen.getByText("You are here")).toBeTruthy();
+    for (const name of ["Point", "Enrollment", "Benefits", "Triage", "Adherence", "Re-verification"]) expect(screen.getByText(name)).toBeTruthy();
+    expect(screen.getByText("phase 1 of 6")).toBeTruthy();
+    expect(screen.getByText("Point of prescription")).toBeTruthy();
+    expect(screen.getByText(/you are here/)).toBeTruthy();
     expect(back().disabled).toBe(true);
   });
 
@@ -73,13 +75,27 @@ describe("phase rail", () => {
     expect(data().biStatus).toBe("complete");
   });
 
-  it("a stage click jumps the case there, and Back goes one stage back", () => {
+  it("a phase icon jumps the case there, and Back goes one step back", () => {
     mount();
-    const stages = stageList("Fax_QS_PA_Approved", undefined);
-    fireEvent.click(screen.getByTitle(`Jump to ${stages[3].label}`));
-    expect(data().paStatus).not.toBe("none");
-    expect(screen.getByText(`Stage 4 of ${stages.length}`)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Jump to Benefits investigation" }));
+    expect(data().consentStatus).toBe("confirmed");
+    expect(screen.getByText("phase 3 of 6")).toBeTruthy();
+    const done = () => data().biStatus;
+    expect(done()).not.toBe("complete");
     fireEvent.click(back());
-    expect(screen.getByText(`Stage 3 of ${stages.length}`)).toBeTruthy();
+    expect(screen.getByText("phase 2 of 6")).toBeTruthy();
+  });
+
+  it("a workflow with no journey gets the stage ladder", () => {
+    useDemoStore.setState({ flowType: "Fax_PAP_Audit" });
+    switchWorkflow("Fax_PAP_Audit");
+    actor = getWorkflowActor();
+    actor.send({ type: "RESET" } as any);
+    mount();
+    const stages = stageList("Fax_PAP_Audit", undefined);
+    for (const { label } of stages) expect(screen.getByText(label)).toBeTruthy();
+    expect(screen.getByText(`Stage 1 of ${stages.length}`)).toBeTruthy();
+    fireEvent.click(screen.getByTitle(`Jump to ${stages[3].label}`));
+    expect(screen.getByText(`Stage 4 of ${stages.length}`)).toBeTruthy();
   });
 });

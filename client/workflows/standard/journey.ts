@@ -36,6 +36,7 @@ export const STANDARD_JOURNEY: JourneyPhase[] = [
   },
   {
     name: "Benefits investigation",
+    note: "within 48 hours",
     steps: [
       {
         id: "coverage",
@@ -80,11 +81,6 @@ export const STANDARD_JOURNEY: JourneyPhase[] = [
         done: (d) => d.selectedPharmacy !== null,
         explainer: "The CRM's Triage tab picks the specialty pharmacy that will fill the order. Nothing on the patient's phone changes until it does.",
       },
-    ],
-  },
-  {
-    name: "Fulfillment",
-    steps: [
       { id: "dispatch", label: "Dispatch to pharmacy", done: (d) => d.pharmacyStatus !== "none", explainer: "The CRM's Fulfillment team dispatches the order to the pharmacy, which begins filling it." },
       { id: "preparing", label: "Preparing medication", done: (d) => ["ready", "shipped", "delivered"].includes(d.pharmacyStatus), explainer: "The pharmacy fills and packs the prescription. The patient's order tracker moves to \"Preparing medication\"." },
       { id: "in_transit", label: "In transit", done: (d) => d.pharmacyStatus === "shipped" || d.pharmacyStatus === "delivered", explainer: "The pharmacy ships the medication and the patient's tracker shows it is on its way." },

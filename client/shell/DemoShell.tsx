@@ -359,7 +359,7 @@ function Panel({ portal, onChangePortal, showSelector, headerHeight, flowType }:
       {/* The client's web page is a mobile page, so it sits in the same phone frame as the patient experience. The HCP site is a desktop page, so it does not. */}
       {(portal === "web" && !webIsDesktopSite(flowType, workflowData)) || (portal === "patient" && (!scenarioFacts(flowType).isWideFlow || showPesPapUpdateSmsPhone)) ? (
         <div
-          className="flex-1 overflow-y-auto overflow-x-hidden flex items-start justify-center py-8 bg-slate-200"
+          className="phone-panel flex-1 overflow-y-auto overflow-x-hidden flex items-start justify-center py-8 bg-slate-200"
           style={{
             height: `calc(100vh - ${headerHeight}px)`,
           }}
@@ -681,6 +681,10 @@ export default function DemoShell() {
         {/* Top row */}
         <div className="flex items-stretch">
           {/* Portal tabs (single-panel mode: clicking selects that portal) */}
+          {/* A single-panel view has one portal and nothing to pick, so it names the demo instead of showing a tab. */}
+          {policy.singlePanel ? (
+            <div className="flex items-center flex-1 px-4 py-2.5 text-[13px] font-medium text-white/70">Patient Portal Demo</div>
+          ) : (
           <nav className="flex items-stretch flex-1 overflow-x-auto border-l border-white/10">
             {visiblePortals.map((tab) => {
               // Provider is already excluded from getPortals() for
@@ -713,6 +717,7 @@ export default function DemoShell() {
               );
             })}
           </nav>
+          )}
 
           {/* Controls */}
           <div className="flex items-center gap-2 px-3 py-2 shrink-0 border-l border-white/10">
@@ -826,7 +831,7 @@ export default function DemoShell() {
         </div>
 
         {/* Persona strip (single-panel mode): who the presenter is acting as in the active tab. Split modes show it per panel. */}
-        {layout === "1up" && PERSONAS[urlPortal] && (
+        {layout === "1up" && !policy.singlePanel && PERSONAS[urlPortal] && (
           <div
             className="flex items-center px-4 py-2 border-t border-white/10"
             style={{ backgroundColor: `${getPortals(flowType, forkChoices).find((p) => p.id === urlPortal)?.color ?? "#64748b"}26` }}
