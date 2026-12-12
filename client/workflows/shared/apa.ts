@@ -71,6 +71,8 @@ export const PRIOR_AUTHORIZATION_RULES: Rule<any, any>[] = [
   {
     // `agent`: the prescriber enters their NPI and PIN. A bad NPI is ignored, so the gate stays closed.
     on: "VERIFY_PRESCRIBER",
+    // The form's NPI field is prefilled when the case holds it, so the probe is that NPI or a representative one.
+    probe: (d) => ({ npi: d.prescriberNpi ?? "1234567890", pin: "4321" }),
     when: (d, e, s) => APA_FORM(s) && d.paFormStatus === "opened" && isValidNpi(e.npi, d) && typeof e.pin === "string" && e.pin.trim() !== "",
     set: (_d, e) => ({ paFormStatus: "verified", prescriberVerified: true, prescriberNpi: e.npi as string }),
     emit: { portal: "provider", step: 8 },

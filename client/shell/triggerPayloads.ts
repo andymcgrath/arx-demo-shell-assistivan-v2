@@ -33,8 +33,6 @@ export function payloadFields(event: string, data: WorkflowData): PayloadField[]
 
 /** A payload that works with no choice made: the first pharmacy, today's date. */
 export function defaultPayload(event: string, data: WorkflowData): Record<string, unknown> {
-  // The Rules portal's "Initiate appeal on PA denial" switch, turned on.
-  if (event === "SET_APPEAL_RULE") return { active: true };
   return Object.fromEntries(
     payloadFields(event, data).map((f) => [f.key, f.key === "pharmacy" ? f.options[0] : new Date().toISOString().slice(0, 10)]),
   );

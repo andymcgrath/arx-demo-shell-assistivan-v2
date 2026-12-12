@@ -113,14 +113,14 @@ export default function OtpBoxes({ length, correctCode, onSubmit, resetSignal }:
       >
         <div className="relative">
           <div
-            className="absolute w-3 h-3 bg-white border-l border-t border-arx-borders"
+            className="absolute w-3 h-3 bg-arx-white border-l border-t border-arx-borders"
             style={{ top: -6, left: "50%", transform: "translateX(-50%) rotate(45deg)" }}
             aria-hidden="true"
           />
           <button
             type="button"
             onClick={handleAutofillTap}
-            className="relative flex items-center gap-2.5 bg-white border border-arx-borders rounded-xl shadow-lg px-4 py-2.5 hover:bg-arx-background transition-colors whitespace-nowrap"
+            className="relative flex items-center gap-2.5 bg-arx-white border border-arx-borders rounded-xl shadow-lg px-4 py-2.5 hover:bg-arx-background transition-colors whitespace-nowrap"
           >
             <MessageSquare className="w-4 h-4 text-arx-primary flex-shrink-0" aria-hidden="true" />
             <span className="text-left">

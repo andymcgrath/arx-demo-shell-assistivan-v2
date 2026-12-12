@@ -43,6 +43,8 @@ export const WEB_HANDOFF_RULES: CoaRule[] = [
     // Undoable: Undo takes BI back to in flight, so the presenter can show the calls going out again.
     id: "web_handoff.view_gateway",
     on: "VIEW_GATEWAY",
+    // The presenter opens the Gateway tab. The patient view has no Gateway, so the Trigger panel offers it from here.
+    from: "gateway",
     scope: WEB,
     // A scenario with a CRM has no Gateway tab. The agent opens the BI stage instead (spine.view_stage.bi).
     when: (d, _e, s) => !s.recipe?.crm && d.biStatus === "running" && !d.gatewayViewed,

@@ -13,6 +13,7 @@ export const APPEAL_RULES: IaRule[] = [
     id: "appeal.rule_on",
     on: "SET_APPEAL_RULE",
     from: "crm",
+    probe: () => ({ active: true }),
     scope: { module: "appeal" },
     snapshot: false,
     when: (_d, e) => e.active === true,

@@ -25,7 +25,7 @@ export default function TwoFactorShell({ icon, title, description, backTo, child
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-full flex flex-col bg-white">
+    <div className="min-h-full flex flex-col bg-arx-white">
       {/* Icon + heading banner */}
       <div className="bg-arx-neutral-100 px-5 pt-5 pb-6">
         <button

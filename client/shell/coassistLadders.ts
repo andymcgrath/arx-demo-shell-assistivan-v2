@@ -32,6 +32,34 @@ export interface LadderEvent {
 
 const ev = (type: string, portal: string, extra: Record<string, unknown> = {}): LadderEvent => ({ type, portal, ...extra });
 
+// CoA_DTP and CoA_Copay have their own list. It adds the "Cash Offer" rung the CRM has between Prior Authorization and Triage.
+export const COA_LABELS = [
+  "Referral Received",
+  "Patient Enrolled",
+  "Benefits Investigation",
+  "Prior Authorization",
+  "Cash Offer",
+  "Triage to Pharmacy",
+  "Rx Processing",
+  "Rx Shipped",
+  "Medication Delivered",
+];
+
+/** The HCP enrollment list: nothing is sent at stage 1, the case ends at the patient's consent. */
+export const HCP_ENROLL_LABELS = ["Ready", "HCP Enrolls Patient", "Patient Verifies Phone", "One-Time Code Verified", "Consent Confirmed"];
+
+/** The web scenario's list (Copay): stage 3 sends nothing, and BI is back at stage 4 when the Gateway opens. */
+export const WEB_LABELS = [
+  "Web Page Open",
+  "Patient Submits Rx",
+  "Benefits Investigation",
+  "Coverage Summary (Pricing Checked)",
+  "Pricing Selected",
+  "Rx Processing",
+  "Rx Shipped",
+  "Medication Delivered",
+];
+
 // One list, shared with the Coverage benefits-investigation fork's lead-in (workflows/coassist/forks.ts).
 const IDENTITY: LadderEvent[] = ENROLL_AND_VERIFY;
 

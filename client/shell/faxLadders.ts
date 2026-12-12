@@ -30,6 +30,19 @@ const enrolled = (entry: "fax" | "pres"): LadderEvent[] => [
   ev("CONFIRM_CONSENT", "patient"),
 ];
 
+/** The stage-jump labels. */
+export const STANDARD_LABELS = [
+  "Referral Received",
+  "Patient Enrolled",
+  "Benefits Investigation",
+  "Prior Authorization",
+  "Triage to Pharmacy",
+  "Rx Processing",
+  "Rx Shipped",
+  "Medication Delivered",
+];
+export const FAX_PAP_LABELS = ["Referral Received", "Patient Enrolled", "Benefits Investigation", "PAP Enrolled", "Triage to Pharmacy", "Rx Processing", "Rx Shipped", "Medication Delivered"];
+
 const STANDARD_PHARMACY = { name: "Accredo Health Group Inc.", address: "789 Pharma Ave", city: "Tampa", state: "FL", zip: "33602", phone: "(813) 555-5678" };
 const PAP_PHARMACY = { name: "CoAssist Pharmacy", address: "2400 Sand Lake Road, Suite 200", city: "Orlando", state: "FL", zip: "32809", phone: "(800) 555-0175" };
 

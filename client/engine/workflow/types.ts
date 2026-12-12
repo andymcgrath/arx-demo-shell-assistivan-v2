@@ -3,6 +3,9 @@ import type { ScenarioRecipe } from "./components";
 
 export type Portal = "crm" | "patient" | "provider" | "analytics" | "field";
 
+/** An app a person works in without it logging events: the Portals plus the Gateway tab, which only reports that it is on screen. */
+export type Surface = Portal | "gateway";
+
 /**
  * The patient a scenario starts with. Drug name and dosage form are not here: they come from the brand.
  * Every flow shares one patient today. A scenario overrides single fields through `patient`.
@@ -214,7 +217,13 @@ export interface Rule<E = any, C = any> {
    * The app a person sends this event from, for a rule that logs nothing (no `emit`). A rule with `emit` already says
    * so through `emit.portal`. Without either, the Trigger panel does not offer the event.
    */
-  from?: Portal;
+  from?: Surface;
+  /**
+   * The payload a person's form sends for this event, for a rule whose precondition reads the event (a prescriber's NPI and
+   * PIN, the Rules switch turned on). The Trigger panel and the guided Next send it, so the definition says what the event
+   * needs and no shell file keeps a list. Fields the person chooses (a pharmacy, a date) stay with the panel's own inputs.
+   */
+  probe?: (data: WorkflowData, scenario: ScenarioDefinition<C>) => Record<string, unknown>;
   /** Set false for UI signals (such as VIEW_STAGE) that should not become an UNDO step. Default true. */
   snapshot?: boolean;
 }

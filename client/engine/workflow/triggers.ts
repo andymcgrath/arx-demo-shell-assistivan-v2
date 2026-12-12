@@ -1,7 +1,7 @@
 import type { WorkflowData } from "@/engine/types";
 import { ruleAppliesTo } from "./scope";
 import { stageSignalFor, type StageMap } from "./stages";
-import type { Portal, Rule, ScenarioDefinition, WorkflowDefinition } from "./types";
+import type { Portal, Rule, Surface, ScenarioDefinition, WorkflowDefinition } from "./types";
 
 /**
  * What the presenter can do now, read from the workflow definition. In the full view the CRM, the provider and
@@ -27,7 +27,7 @@ export interface TriggerRow {
   /** Plain words for the row. */
   label: string;
   /** The app that sends it in the full view. */
-  portal: Portal;
+  portal: Surface;
   /** Stage name, for an `agent` row. */
   stage?: string;
   /** What an `agent` row makes happen, and after how long. A `system` row says when it runs on its own. */
@@ -63,7 +63,7 @@ const humanize = (event: string) =>
     .join(" ");
 
 /** The app that sends an event in the full view: the rule's first log entry, or its `from`. Undefined: the rule says neither. */
-export function sourcePortal(rule: Rule): Portal | undefined {
+export function sourcePortal(rule: Rule): Surface | undefined {
   return toArray(rule.emit)[0]?.portal ?? rule.from;
 }
 
@@ -86,6 +86,8 @@ function systemSent(
 ): Map<string, number | undefined> {
   const sent = new Map<string, number | undefined>();
   for (const rule of rules) {
+    // A step that follows the patient's own tap waits for the tap. It does not run on the clock, so it is not "on its own" now.
+    if (sourcePortal(rule) === "patient") continue;
     const event = { type: rule.on, ...probe(rule.on, data) };
     // An automation reads the data after its rule ran, so judge it on that.
     let after = data;
@@ -126,17 +128,22 @@ function changesNothing(patch: Partial<WorkflowData> | undefined, data: Workflow
 
 /**
  * Everything the presenter can do now. Empty when the data's scenario has no definition.
- * `probe` gives the payload a rule's precondition needs to be judged (for example `{ active: true }` for the appeal rule).
+ * A rule's own `probe` gives the payload its precondition needs to be judged (for example `{ active: true }` for the appeal rule).
+ * `panelProbe` adds the choices only the panel holds (which pharmacy, which date).
  */
 export function triggerRows(
   def: WorkflowDefinition,
   data: WorkflowData,
   stages: StageMap,
-  probe: (event: string, data: WorkflowData) => Record<string, unknown> = () => ({}),
+  panelProbe: (event: string, data: WorkflowData) => Record<string, unknown> = () => ({}),
 ): TriggerRow[] {
   const scenario = def.scenarios[data.flowType];
   if (!scenario) return [];
   const rules = rulesFor(def, scenario);
+  // The payload the definition says an event needs (`Rule.probe`), then the panel's own choices (a pharmacy, a date).
+  const ruleProbe = (type: string, d: WorkflowData): Record<string, unknown> =>
+    rules.find((r) => r.on === type && r.probe)?.probe!(d, scenario) ?? {};
+  const probe = (type: string, d: WorkflowData) => ({ ...ruleProbe(type, d), ...panelProbe(type, d) });
   const rows: TriggerRow[] = [];
 
   // Agent steps: one row per stage whose signal the rules would act on now.
@@ -177,7 +184,7 @@ export function triggerRows(
     rows.push({
       kind: system ? "system" : "manual",
       event: type,
-      payload: {},
+      payload: ruleProbe(type, data),
       label: humanize(type),
       portal,
       ...(system ? { reveals: { event: type, afterMs: automated.get(type) } } : {}),

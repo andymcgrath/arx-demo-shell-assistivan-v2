@@ -51,12 +51,34 @@ describe("who fires a step is the scenario's", () => {
   });
 });
 
+describe("the definition says what an event needs", () => {
+  it("a rule's probe fills the payload its precondition reads, so the prescriber's step is a row", () => {
+    withFrozenClock(() => {
+      const scenario = SCENARIOS.find((s) => s.name === "coa-apa-specialty-pharmacy")!;
+      const upTo = scenario.steps.findIndex((s) => s.type === "VERIFY_PRESCRIBER");
+      const rows = rowsAt(scenario.flowType, scenario.steps.slice(0, upTo), scenario.choices);
+      const row = rows.find((r) => r.event === "VERIFY_PRESCRIBER");
+      expect(row?.kind).toBe("manual");
+      expect(row?.payload).toMatchObject({ npi: expect.stringMatching(/^\d{10}$/), pin: expect.any(String) });
+    });
+  });
+
+  it("the Gateway tab is an app the panel offers, since the patient view has none", () => {
+    withFrozenClock(() => {
+      const scenario = SCENARIOS.find((s) => s.name === "coa-web-copay-check-pricing-then-copay")!;
+      const upTo = scenario.steps.findIndex((s) => s.type === "VIEW_GATEWAY");
+      const rows = rowsAt(scenario.flowType, scenario.steps.slice(0, upTo), scenario.choices);
+      expect(rows.find((r) => r.event === "VIEW_GATEWAY")).toMatchObject({ kind: "manual", portal: "gateway" });
+    });
+  });
+});
+
 describe("results are never buttons", () => {
   /** Every event an agent automation can send, over each scenario's default branches and every fork exit. */
-  function agentSent(def: (typeof WORKFLOW_DEFINITIONS)[number]): Set<string> {
+  function agentSent(def: (typeof WORKFLOW_DEFINITIONS)[number], only?: FlowType): Set<string> {
     const sent = new Set<string>();
     for (const scenario of Object.values(def.scenarios)) {
-      if (!scenario) continue;
+      if (!scenario || (only && scenario.flowType !== only)) continue;
       const forks = (def.forks ?? []).filter((f) => !f.scenarios || f.scenarios.includes(scenario.flowType));
       const picks: Record<string, string>[] = [{}, ...forks.flatMap((f) => f.exits.map((e) => ({ [f.id]: e.id })))];
       for (const choices of picks) {
@@ -89,8 +111,10 @@ describe("results are never buttons", () => {
 
   it("never lists a result as a manual row, in any state a golden path passes through", () => {
     withFrozenClock(() => {
-      const results = new Set(WORKFLOW_DEFINITIONS.flatMap((d) => [...agentSent(d)]));
       for (const scenario of SCENARIOS) {
+        // The trigger belongs to the scenario (rule 11): the provider's PA submission is a manual step on a fax scenario and
+        // a result on an APA one, so what counts as a result is read per scenario.
+        const results = agentSent(definitionFor(scenario.flowType)!, scenario.flowType);
         for (let k = -1; k < scenario.steps.length; k++) {
           const actor = startFlow(scenario.flowType, scenario.choices ? { choices: scenario.choices } : {});
           runSteps(actor, scenario.steps.slice(0, k + 1));

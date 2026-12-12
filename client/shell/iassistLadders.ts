@@ -23,6 +23,25 @@ import type { LadderEvent } from "./coassistLadders";
 import { isTransferScenario, transferStageEvents } from "./transferLadders";
 import { scenarioFacts } from "@/workflows/scenarioFacts";
 
+export const IASSIST_LABELS = [
+  "Referral Received",
+  "eRx Submitted (BI Complete, PA Submitted)",
+  "Patient Enrolled",
+  "PA Approved",
+  "Triage to Pharmacy",
+  "Rx Shipped",
+  "Medication Delivered",
+];
+
+export const IASSIST_PAP_LABELS = [
+  "Referral Received",
+  "eRx Submitted (BI Complete, PA Submitted)",
+  "Patient Enrolled",
+  "PA Denied",
+  "Appeal Filed",
+  "Triage to Pharmacy (Keanu to Facility)",
+];
+
 const ev = (type: string, portal: string, extra: Record<string, unknown> = {}): LadderEvent => ({ type, portal, ...extra });
 
 /** The same CoAssist Pharmacy the Benefit Pricing card shows for Copay Program self-pay. */
