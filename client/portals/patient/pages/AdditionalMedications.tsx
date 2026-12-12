@@ -18,7 +18,7 @@ export default function AdditionalMedications() {
       subtitle="Include prescriptions, over-the-counter drugs, vitamins, and supplements. Your pharmacy uses this to check for interactions."
       inputLabel="Medication name"
       addLabel="Add medication"
-      suggestions={["Lisinopril", "Metformin", "Atorvastatin", "Ibuprofen", "Vitamin D"]}
+      suggestions={["Blood pressure medicine", "Cholesterol medicine", "Diabetes medicine", "Pain reliever", "Vitamin D"]}
       emptyContinueLabel="I don't take any others"
       onSubmit={(medications) => {
         dispatch("SUBMIT_ADDITIONAL_MEDICATIONS", { portal: "patient", medications });

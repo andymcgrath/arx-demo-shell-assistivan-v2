@@ -55,6 +55,8 @@ export default function PAApproved() {
                 ? `Your ${PROGRAM.drugDisplayName} will go to your doctor's office at no cost to you. Now choose an appointment date that works for you.`
                 : isIAssistPap
                 ? "Now let's get your infusion scheduled. Choose a date that works for you."
+                : isStandardFaxPa
+                ? "Now we can arrange for delivery. Answer a few quick questions, then choose a delivery date that works for you."
                 : "Now we can arrange for delivery. Complete a short form and choose a delivery date that works for you."}
             </p>
 

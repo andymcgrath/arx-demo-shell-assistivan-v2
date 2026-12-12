@@ -32,7 +32,7 @@ export default function RequestRefill() {
           </p>
           <button
             onClick={() => navigate("/medication-delivered")}
-            className="w-full bg-arx-on-primary text-arx-primary font-semibold py-3.5 rounded-lg hover:bg-arx-on-primary/90 transition-colors"
+            className="w-full border-2 border-arx-on-primary text-arx-on-primary font-semibold py-3.5 rounded-lg hover:bg-arx-on-primary/10 transition-colors"
           >
             Done
           </button>

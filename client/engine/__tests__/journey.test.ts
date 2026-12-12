@@ -58,6 +58,12 @@ describe("where the case is in the journey", () => {
     });
   });
 
+  it("stays on the PA decision when the PA is denied, and does not announce a triage hand-off", () => {
+    withFrozenClock(() => {
+      expect(current([...ENROLLED, { type: "COMPLETE_BI", result: "coverage_found" }, { type: "SUBMIT_PA" }, { type: "DENY_PA" }])).toEqual({ phase: "Benefits investigation", step: "PA decision" });
+    });
+  });
+
   it("moves into triage when the PA is approved, then through the intake the patient answers", () => {
     withFrozenClock(() => {
       expect(current(PA_APPROVED)).toEqual({ phase: "Triage", step: "PA approval announced" });

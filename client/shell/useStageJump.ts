@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { getWorkflowActor } from "@/engine/actorSingleton";
 import { useDemoStore } from "@/store/demoStore";
 import { usePaFormStore } from "@/store/paFormStore";
+import { clearCaseSession } from "@/store/caseSession";
 import { jumpEvents } from "./stageJump";
 
 /**
@@ -20,9 +21,7 @@ export function useStageJump() {
       actor.send({ type: "RESET" });
       for (const event of jumpEvents(before.flowType, stage, before.choices)) actor.send(event as any);
       // resetDemo() already wrote the right flow to 'arx-demo-shell'. Leave it, or a reload before the next write reverts the workflow.
-      sessionStorage.removeItem("arx-patient-identity");
-      sessionStorage.removeItem("arxWorkflow_v2");
-      sessionStorage.removeItem("arx-prespap-application");
+      clearCaseSession();
     },
     [resetDemo, resetPaForm],
   );

@@ -54,9 +54,9 @@ describe("Standard Triage intake screens", () => {
     expect(screen.getByText("Are you taking any other medications?")).toBeTruthy();
 
     // A suggestion chip becomes an entry, and Continue sends it.
-    fireEvent.click(screen.getByText("+ Metformin"));
+    fireEvent.click(screen.getByText("+ Pain reliever"));
     fireEvent.click(screen.getByText("Continue"));
-    expect(ctx(actor).workflowData).toMatchObject({ additionalMedicationsReviewed: true, additionalMedications: ["Metformin"] });
+    expect(ctx(actor).workflowData).toMatchObject({ additionalMedicationsReviewed: true, additionalMedications: ["Pain reliever"] });
     expect(screen.getByText("Do you have any allergies?")).toBeTruthy();
 
     // Continuing with nothing entered means "none", and still counts as asked.
@@ -76,9 +76,9 @@ describe("Standard Triage intake screens", () => {
   it("does not add the same entry twice, and removes one on request", () => {
     mount();
     fireEvent.click(screen.getByText("Schedule delivery now"));
-    fireEvent.click(screen.getByText("+ Metformin"));
-    expect(screen.queryByText("+ Metformin")).toBeNull();
-    fireEvent.click(screen.getByLabelText("Remove Metformin"));
-    expect(screen.getByText("+ Metformin")).toBeTruthy();
+    fireEvent.click(screen.getByText("+ Pain reliever"));
+    expect(screen.queryByText("+ Pain reliever")).toBeNull();
+    fireEvent.click(screen.getByLabelText("Remove Pain reliever"));
+    expect(screen.getByText("+ Pain reliever")).toBeTruthy();
   });
 });

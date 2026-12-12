@@ -49,6 +49,12 @@ export const STANDARD_JOURNEY: JourneyPhase[] = [
         done: (d) => d.paStatus === "approved" || d.paStatus === "denied",
         explainer: "If the payer requires prior authorization, the provider submits it after an email from the program, and the CRM tracks the payer's decision here.",
       },
+      {
+        id: "pa_outcome",
+        label: "PA decision",
+        done: (d) => d.paStatus !== "denied",
+        explainer: "The payer denied the prior authorization. The Standard scenario stops here: there is no appeal, so the case does not move on to triage.",
+      },
     ],
   },
   {

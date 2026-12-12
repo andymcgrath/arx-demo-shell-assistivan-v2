@@ -93,9 +93,10 @@ function systemSent(
 ): Map<string, number | undefined> {
   const sent = new Map<string, number | undefined>();
   for (const rule of rules) {
-    // A step that follows the patient's own tap waits for the tap. It does not run on the clock, so it is not "on its own" now.
-    if (sourcePortal(rule) === "patient") continue;
     const event = { type: rule.on, ...probe(rule.on, data) };
+    // A step that follows a patient's tap the case has not taken yet waits for the tap. It does not run on the clock, so it is
+    // not "on its own" now. After the tap (the rule no longer holds) its automations have already run, so they stay listed.
+    if (sourcePortal(rule) === "patient" && !holds(() => !rule.when || rule.when(data, event, scenario))) continue;
     // An automation reads the data after its rule ran, so judge it on that.
     let after = data;
     try {

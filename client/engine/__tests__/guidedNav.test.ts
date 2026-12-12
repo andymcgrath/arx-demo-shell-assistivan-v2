@@ -188,6 +188,24 @@ describe("what Next says", () => {
     });
   });
 
+  it("does not wait for an intake the phone can no longer show: once the pharmacy is picked, Next moves the case on", () => {
+    withFrozenClock(() => {
+      const actor = startFlow("Fax_QS_PA_Approved");
+      const steps = [
+        { type: "REFERRAL_RECEIVED" }, { type: "INVITE" }, { type: "VERIFY_SMS" }, { type: "VERIFY_OTP" }, { type: "CONFIRM_CONSENT" },
+        { type: "COMPLETE_BI", result: "coverage_found" }, { type: "SUBMIT_PA" }, { type: "APPROVE_PA" }, { type: "ANNOUNCE_PA_APPROVED" },
+        // The presenter picks and fills from the Trigger panel before the patient answers the intake.
+        { type: "SELECT_PHARMACY", pharmacy: { name: "Test Pharmacy" } }, { type: "FILL_RX" },
+      ];
+      for (const { type, ...payload } of steps) actor.send({ type, ...payload } as any);
+      const def = definitionFor("Fax_QS_PA_Approved")!;
+      const data = ctx(actor).workflowData;
+      const rows = triggerRows(def, data, stageMapFor("Fax_QS_PA_Approved"), defaultPayload);
+      expect(nextStep("Fax_QS_PA_Approved", data, rows)).toMatchObject({ kind: "fire", row: { event: "READY_RX" } });
+      actor.stop();
+    });
+  });
+
   it("says done on the last stage", () => {
     withFrozenClock(() => {
       const scenario = SCENARIOS.find((s) => s.name === "fax-standard-adherence")!;

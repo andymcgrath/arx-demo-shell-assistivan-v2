@@ -114,8 +114,13 @@ function stageProgress(flowType: FlowType, choices: Choices): number[][] {
 export function firstUnfinishedStage(flowType: FlowType, choices: Choices, data: WorkflowData): number | null {
   const stages = stageProgress(flowType, choices);
   const have = progress(data);
+  // Once the pharmacy is picked, the patient's intake is out of reach (the phone has moved on to the order), so it no longer holds
+  // the case on its stage.
+  const pastIntake = !!data.selectedPharmacy || data.pharmacyStatus !== "none" || data.dispatchStatus === "selected" || data.dispatchStatus === "dispatched";
   for (let i = 1; i < stages.length; i++) {
-    const unmet = stages[i].some((n, k) => n > stages[i - 1][k] && !OPTIONAL_AT_END.has(PROGRESS_NAMES[k]) && have[k] < n);
+    const unmet = stages[i].some(
+      (n, k) => n > stages[i - 1][k] && !OPTIONAL_AT_END.has(PROGRESS_NAMES[k]) && !(pastIntake && PROGRESS_NAMES[k] === "intake") && have[k] < n,
+    );
     if (unmet) return i + 1;
   }
   return null;

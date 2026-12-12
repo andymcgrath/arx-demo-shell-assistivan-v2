@@ -24,6 +24,7 @@ import { useDemoStore, type FlowType } from "@/store/demoStore";
 import { usePatientStore } from "@/store/patientStore";
 import { usePresPapStore } from "@/store/presPapStore";
 import { usePaFormStore } from "@/store/paFormStore";
+import { clearCaseSession } from "@/store/caseSession";
 import { useRulesPortalStore } from "@/store/rulesPortalStore";
 import { usePersonaState, useWorkflowActor } from "@/engine/WorkflowProvider";
 import { getWorkflowActor, switchWorkflow, resetAllWorkflowSnapshots, getActiveFlowType } from "@/engine/actorSingleton";
@@ -616,7 +617,6 @@ export default function DemoShell() {
     if (isIAssistPapFlow) {
       deactivateAppealRule();
   }
-  sessionStorage.removeItem('arxWorkflow_v2');
   // NOTE: do NOT removeItem('arx-demo-shell') here — resetDemo()
   // above already wrote the correct flowType into that key via
   // zustand's own persisted set(). Wiping it afterward leaves the
@@ -624,8 +624,7 @@ export default function DemoShell() {
   // next write (e.g. a dev-server HMR reload) silently falls back
   // to WF1. This was the root cause of "workflow flips back to
   // WF1" reports.
-  sessionStorage.removeItem('arx-patient-identity');
-  sessionStorage.removeItem('arx-prespap-application');
+  clearCaseSession();
   // Keep 'arx-demo-session'. Removing it made the next load look like a new session and reset the
   // selected scenario to the first one, so a reload after Reset All changed scenarios.
   setShowStageReset(false);
