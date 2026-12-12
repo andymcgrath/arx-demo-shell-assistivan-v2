@@ -119,4 +119,34 @@ describe("shell header, brand that enables both views", () => {
     expect(tabLabels(header(container).querySelector("nav") as HTMLElement)).toContain("HUB / CRM");
     expect(JSON.stringify((getWorkflowActor().getSnapshot().context as any).workflowData)).toBe(before);
   });
+
+  it("puts the toggle right beside the demo picker", async () => {
+    const { container } = await mountShell("full");
+    const picker = header(container).querySelector("select") as HTMLElement;
+    const toggle = screen.getByRole("group", { name: "View" });
+    expect(picker.parentElement?.nextElementSibling).toBe(toggle);
+  });
+
+  it("keeps the view when the demo changes", async () => {
+    const { container } = await mountShell("patient");
+    const { useDemoStore } = await import("@/store/demoStore");
+    const picker = header(container).querySelector("select") as HTMLSelectElement;
+    const other = Array.from(picker.options).find((o) => o.value !== picker.value)!;
+    fireEvent.change(picker, { target: { value: other.value } });
+    expect(useDemoStore.getState().demoId).toBe(other.value);
+    expect(useDemoStore.getState().view).toBe("patient");
+    expect(tabLabels(header(container).querySelector("nav") as HTMLElement)).toEqual(["Patient"]);
+  });
+
+  it("keeps the view on Reset All and on a stage jump", async () => {
+    const { container } = await mountShell("patient");
+    const { useDemoStore } = await import("@/store/demoStore");
+    fireEvent.click(within(header(container)).getByRole("button", { name: /Reset/ }));
+    fireEvent.click(screen.getByText("Reset All"));
+    expect(useDemoStore.getState().view).toBe("patient");
+    fireEvent.click(within(header(container)).getByRole("button", { name: /Reset/ }));
+    fireEvent.click(screen.getByText(/Stage 2:/));
+    expect(useDemoStore.getState().view).toBe("patient");
+    expect(tabLabels(header(container).querySelector("nav") as HTMLElement)).toEqual(["Patient"]);
+  });
 });

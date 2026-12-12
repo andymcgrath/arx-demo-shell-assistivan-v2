@@ -910,9 +910,6 @@ export default function DemoShell() {
             {/* Presenter tools of the current view (the Trigger panel in the patient view). */}
             <HeaderTools />
 
-            {/* Full / Patient view. Shows only for a brand that lists more than one view. */}
-            {toggle && <ViewToggle options={toggle} onChange={setView} />}
-
             {/* Layout mode. A single-panel view has none. */}
             {!policy.singlePanel && <div className="flex items-center rounded overflow-hidden border border-white/20">
               {(
@@ -965,6 +962,10 @@ export default function DemoShell() {
               </select>
               <ChevronDown size={11} className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none text-white/60" />
             </div>
+
+            {/* Full / Patient view, beside the demo picker: the picker says what runs, the toggle says how it shows.
+                It shows only for a brand that lists more than one view. */}
+            {toggle && <ViewToggle options={toggle} onChange={setView} />}
 
             <button
               onClick={handleUndo}
