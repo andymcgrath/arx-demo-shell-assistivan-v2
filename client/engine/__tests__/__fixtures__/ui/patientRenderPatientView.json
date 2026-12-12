@@ -1507,16 +1507,12 @@
     "flowType": "CoA_DTP",
     "screens": {
       "/phone-verification": [
-        "Hi, Keanu.",
-        "Let's",
-        "confirm it's you",
-        "before we start. We'll text an 8-digit code to your mobile.",
-        "Step 1 of 3",
-        "Enter the last 4 digits of your phone number beginning with",
-        "310",
-        "Get verification code",
-        "Is this the right number?",
-        "Get help"
+        "What is your phone number?",
+        "Your mobile phone number is required to",
+        "verify your account",
+        ". We'll text you a one-time code to continue.",
+        "Phone number*",
+        "Get verification code"
       ]
     }
   }

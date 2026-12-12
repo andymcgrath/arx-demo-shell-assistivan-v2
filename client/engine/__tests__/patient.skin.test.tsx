@@ -93,12 +93,12 @@ describe.each<ViewId>(["full", "patient"])("%s skin: enrollment code", (view) =>
   });
 });
 
-describe.each<ViewId>(["full", "patient"])("%s skin: phone check", (view) => {
+describe("default skin: phone check", () => {
   const lastFour = () => usePatientStore.getState().phone.replace(/\D/g, "").slice(-4);
-  const cta = () => screen.getByRole("button", { name: view === "full" ? "Send code" : "Get verification code" }) as HTMLButtonElement;
+  const cta = () => screen.getByRole("button", { name: "Send code" }) as HTMLButtonElement;
 
   it("wrong digits show the error and keep the button off", () => {
-    mount("PhoneVerification", view);
+    mount("PhoneVerification", "full");
     const wrong = lastFour() === "0000" ? "1111" : "0000";
     fireEvent.change(screen.getByPlaceholderText("0000"), { target: { value: wrong } });
     expect(screen.getByText(/don't match what we have on file/i)).toBeTruthy();
@@ -106,7 +106,7 @@ describe.each<ViewId>(["full", "patient"])("%s skin: phone check", (view) => {
   });
 
   it("the last four on file send VERIFY_SMS and go to the code screen", () => {
-    mount("PhoneVerification", view);
+    mount("PhoneVerification", "full");
     fireEvent.change(screen.getByPlaceholderText("0000"), { target: { value: lastFour() } });
     expect(cta().disabled).toBe(false);
     fireEvent.click(cta());
@@ -115,9 +115,44 @@ describe.each<ViewId>(["full", "patient"])("%s skin: phone check", (view) => {
   });
 
   it("Get help fills in the digits for the presenter", () => {
-    mount("PhoneVerification", view);
+    mount("PhoneVerification", "full");
     fireEvent.click(screen.getByText("Get help"));
     expect((screen.getByPlaceholderText("0000") as HTMLInputElement).value).toBe(lastFour());
+  });
+});
+
+/**
+ * The patient skin asks for a number the client can type, because the client drives this view alone and cannot know the last
+ * four digits on file. The event and the next screen are the default's.
+ */
+describe("patient skin: phone entry", () => {
+  const field = () => screen.getByLabelText("Phone number") as HTMLInputElement;
+  const cta = () => screen.getByRole("button", { name: "Get verification code" }) as HTMLButtonElement;
+
+  it("formats the digits as they are typed and keeps the button off until there are ten", () => {
+    mount("PhoneVerification", "patient");
+    fireEvent.change(field(), { target: { value: "5551234" } });
+    expect(field().value).toBe("(555) 123-4");
+    expect(cta().disabled).toBe(true);
+    fireEvent.change(field(), { target: { value: "55512345678" } });
+    expect(field().value).toBe("(555) 123-4567");
+  });
+
+  it("accepts any ten digits, sends VERIFY_SMS, and goes to the code screen", () => {
+    mount("PhoneVerification", "patient");
+    fireEvent.change(field(), { target: { value: "2025550143" } });
+    expect(cta().disabled).toBe(false);
+    fireEvent.click(cta());
+    expect(sent).toContain("VERIFY_SMS");
+    expect(path()).toBe("/otp-verification");
+  });
+
+  it("sends nothing for a short number", () => {
+    mount("PhoneVerification", "patient");
+    fireEvent.change(field(), { target: { value: "555123" } });
+    fireEvent.click(cta());
+    expect(sent).not.toContain("VERIFY_SMS");
+    expect(path()).toBe("/start");
   });
 });
 

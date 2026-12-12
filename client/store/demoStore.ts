@@ -155,12 +155,20 @@ export interface DemoState {
   resetNonce: number;
   /** Bumped when the presenter undoes a step. The patient portal re-syncs its screen to the machine. */
   undoNonce: number;
+  /**
+   * Bumped when the shell fires a step from outside the phone (the Trigger panel, the phase rail's Next). The patient portal
+   * moves the phone to the screen for the new state, even off a screen it keeps the patient on, because the patient did not
+   * cause this change. A step the patient's own phone sends does not bump it.
+   */
+  forceNavNonce: number;
 }
 
 export interface DemoActions {
   setView: (view: ViewId) => void;
   /** Signals that the machine just stepped back. Does not touch the machine. */
   markUndo: () => void;
+  /** Signals that the shell just fired a step from outside the phone. Does not touch the machine. */
+  forceNav: () => void;
   changeFlow: (flow: FlowType) => void;
   switchFlow: (newFlow: FlowType) => void;
   /** Remembers the selected demo and its flow. Does not touch the machine (see shell/demos.ts). */
@@ -182,6 +190,7 @@ export const SEED: DemoState = {
   enrollmentFormTabOpen: false,
   resetNonce: 0,
   undoNonce: 0,
+  forceNavNonce: 0,
 };
 
 // ── Store ─────────────────────────────────────────────────────────────────────
@@ -198,6 +207,10 @@ export const useDemoStore = create<DemoStore>()(
 
       markUndo(): void {
         set({ undoNonce: get().undoNonce + 1 });
+      },
+
+      forceNav(): void {
+        set({ forceNavNonce: get().forceNavNonce + 1 });
       },
 
       closeEnrollmentFormTab(): void {

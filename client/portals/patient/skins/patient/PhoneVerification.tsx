@@ -1,106 +1,83 @@
 import { useState } from "react";
 import { useNavigate } from "@/lib/portalRouter";
-import { usePatientStore } from "@/store/patientStore";
 import { useWorkflowDispatch } from "@/engine/WorkflowProvider";
 import { Smartphone } from "lucide-react";
 import TwoFactorShell from "./TwoFactorShell";
 
+/** Shows the digits as the patient types: 5 is "5", 5551234 is "(555) 123-4", 5551234567 is "(555) 123-4567". */
+export function formatPhoneDisplay(rawDigits: string): string {
+  if (rawDigits.length <= 3) return rawDigits;
+  if (rawDigits.length <= 6) return `(${rawDigits.slice(0, 3)}) ${rawDigits.slice(3)}`;
+  return `(${rawDigits.slice(0, 3)}) ${rawDigits.slice(3, 6)}-${rawDigits.slice(6, 10)}`;
+}
+
 /**
- * Patient-view phone check. Same check and events as pages/PhoneVerification.tsx (the last 4 digits of the number on
- * file, then VERIFY_SMS), in the shared two-factor frame.
+ * Patient-view phone entry: the first identity check, reached from the text message. The client drives this view alone, so
+ * it asks for a phone number the client can type (any valid 10-digit number, since this is a demo and nothing is looked up).
+ * The default screen asks for the last four digits of the number on file, which only a presenter can answer. Same event
+ * (VERIFY_SMS) and the same next screen as the default, in the shared two-factor frame.
  */
 export default function PhoneVerification() {
   const navigate = useNavigate();
   const dispatch = useWorkflowDispatch();
-  const patientName = usePatientStore((s) => s.patientName);
-  const phone = usePatientStore((s) => s.phone);
-  const firstName = patientName.split(" ")[0];
 
-  const [lastFourInput, setLastFourInput] = useState("");
-  const [error, setError] = useState("");
+  const [rawDigits, setRawDigits] = useState("");
   const [focused, setFocused] = useState(false);
 
-  // Phone format: (555) 310-4200 → digits 5553104200. The screen shows the middle three and asks for the last four.
-  const phoneDigitsOnly = phone.replace(/\D/g, "");
-  const actualLastFour = phoneDigitsOnly.slice(-4);
-  const displayPrefix = phoneDigitsOnly.slice(3, 6);
+  const isValid = rawDigits.length === 10;
+  const lifted = focused || rawDigits.length > 0;
 
-  const isValidated = lastFourInput.length === 4 && lastFourInput === actualLastFour;
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value.replace(/\D/g, "").slice(0, 4);
-    setLastFourInput(value);
-    if (error && value) setError("");
-    if (value.length === 4 && value !== actualLastFour) {
-      setError("Those digits don't match what we have on file. Please try again or contact support.");
-    }
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setRawDigits(e.target.value.replace(/\D/g, "").slice(0, 10));
   };
 
-  const handleSendCode = () => {
-    if (!isValidated) return;
+  const handleSubmit = () => {
+    if (!isValid) return;
     dispatch("VERIFY_SMS", { portal: "patient" });
     navigate("/otp-verification");
-  };
-
-  // Presenter shortcut, same as the default screen: "Get help" looks like a support link and fills in the real digits.
-  const handleGetHelp = () => {
-    setLastFourInput(actualLastFour);
-    setError("");
   };
 
   return (
     <TwoFactorShell
       icon={<Smartphone className="w-5 h-5" aria-hidden="true" />}
-      title={`Hi, ${firstName}.`}
+      title="What is your phone number?"
       description={
         <>
-          Let's <span className="font-semibold text-arx-slate">confirm it's you</span> before we start. We'll text an
-          8-digit code to your mobile.
+          Your mobile phone number is required to <span className="font-semibold text-arx-slate">verify your account</span>.
+          We'll text you a one-time code to continue.
         </>
       }
       backTo="/sms-message"
     >
       <div className="max-w-sm mx-auto">
-        <p className="text-xs text-arx-inactive text-center mb-4 font-medium">Step 1 of 3</p>
-
-        <label htmlFor="last-four" className="block text-sm font-semibold text-arx-slate mb-2">
-          Enter the last 4 digits of your phone number beginning with {displayPrefix}
-        </label>
-        <input
-          id="last-four"
-          type="tel"
-          inputMode="numeric"
-          maxLength={4}
-          value={lastFourInput}
-          onChange={handleInputChange}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          onKeyDown={(e) => e.key === "Enter" && handleSendCode()}
-          placeholder="0000"
-          className="w-full px-4 py-3 rounded-lg text-xl font-semibold tracking-widest text-arx-slate outline-none transition-colors placeholder:text-arx-inactive placeholder:opacity-40 border-[1.5px]"
-          style={{ borderColor: focused ? "hsl(var(--arx-primary))" : "hsl(var(--arx-borders))" }}
-        />
-
-        {error && <p className="text-xs text-arx-errors mt-2 leading-relaxed">{error}</p>}
+        <div className="relative mb-8">
+          <span
+            className={`absolute left-4 px-1 bg-arx-white transition-all pointer-events-none font-medium -translate-y-1/2 ${lifted ? "top-0 text-[11px]" : "top-1/2 text-[15px]"} ${focused ? "text-arx-primary" : "text-arx-inactive"}`}
+          >
+            Phone number*
+          </span>
+          <input
+            type="tel"
+            inputMode="numeric"
+            value={formatPhoneDisplay(rawDigits)}
+            onChange={handleChange}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
+            aria-label="Phone number"
+            className={`w-full px-4 pt-4 pb-3 rounded-lg text-base text-arx-slate bg-arx-white outline-none transition-colors border-[1.5px] ${focused ? "border-arx-primary" : "border-arx-borders"}`}
+          />
+        </div>
 
         <button
-          onClick={handleSendCode}
-          disabled={!isValidated}
-          className={`w-full font-semibold py-4 mt-6 rounded-full transition-colors ${
-            isValidated
-              ? "bg-arx-action text-arx-on-action hover:bg-arx-action-hover"
-              : "bg-arx-borders text-arx-inactive cursor-not-allowed"
+          onClick={handleSubmit}
+          disabled={!isValid}
+          className={`w-full font-semibold py-4 rounded-full transition-colors ${
+            isValid ? "bg-arx-action text-arx-on-action hover:bg-arx-action-hover" : "bg-arx-borders text-arx-inactive cursor-not-allowed"
           }`}
         >
           Get verification code
         </button>
-
-        <p className="text-xs text-arx-inactive/70 text-center mt-6">
-          Is this the right number?{" "}
-          <button onClick={handleGetHelp} className="text-arx-links hover:underline font-medium">
-            Get help
-          </button>
-        </p>
       </div>
     </TwoFactorShell>
   );

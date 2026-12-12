@@ -133,6 +133,11 @@ function StateDrivenNav() {
 
   // The denied-PA Bridge ships twice. When the second shipment starts, the order resets and the patient confirms the address
   // and date again, but the tracker screens are sticky. The start of the second shipment moves the patient on anyway.
+  // The shell fired a step from outside the phone (the Trigger panel, the rail's Next). Like an undo, the patient did not cause it,
+  // so the sticky-screen guard does not apply. Without it the rail moves on while the phone stays frozen on a tapped-onto screen.
+  const forceNavNonce = useDemoStore((s) => s.forceNavNonce);
+  const lastForceNavNonceRef = useRef(forceNavNonce);
+
   const dispenseLeg = useSelector(actor, (snapshot) => snapshot.context.workflowData.dispenseLeg);
   const lastLegRef = useRef(dispenseLeg);
 
@@ -141,6 +146,8 @@ function StateDrivenNav() {
     lastLegRef.current = dispenseLeg;
     const isUndo = undoNonce !== lastUndoNonceRef.current;
     lastUndoNonceRef.current = undoNonce;
+    const isForced = forceNavNonce !== lastForceNavNonceRef.current;
+    lastForceNavNonceRef.current = forceNavNonce;
     const isReset = resetNonce !== lastResetNonceRef.current || isUndo;
     lastResetNonceRef.current = resetNonce;
 
@@ -151,11 +158,11 @@ function StateDrivenNav() {
     // Don't interrupt delivery/order flows — user may have manually navigated.
     // A reset overrides this: the screen must always land on the correct step.
     const data = actor.getSnapshot().context.workflowData;
-    if (!isReset && !legStarted && isStaying(data.flowType, pathnameRef.current)) return;
+    if (!isReset && !isForced && !legStarted && isStaying(data.flowType, pathnameRef.current)) return;
 
     // A Reset or an Undo starts the history again. Any other move adds an entry, so Back returns to the screen before.
     navigate(targetRoute, isReset ? { reset: true } : undefined);
-  }, [targetRoute, navigate, resetNonce, undoNonce, dispenseLeg, actor]);
+  }, [targetRoute, navigate, resetNonce, undoNonce, forceNavNonce, dispenseLeg, actor]);
 
   return null;
 }
