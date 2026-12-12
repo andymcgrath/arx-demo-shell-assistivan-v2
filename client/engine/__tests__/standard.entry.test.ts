@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { scenarioFacts } from "@/workflows/scenarioFacts";
-import { startPortalFor } from "@/shell/DemoShell";
+import { startPortalFor } from "@/shell/portals";
 import { faxStageEvents } from "@/shell/faxLadders";
 import { derivePatientRoute } from "@/engine/WorkflowEngine";
 import { ctx, runSteps, startFlow } from "./harness";

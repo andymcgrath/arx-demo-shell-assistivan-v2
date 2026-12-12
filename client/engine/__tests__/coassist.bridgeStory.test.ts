@@ -20,7 +20,7 @@ import { derivePatientRoute } from "@/engine/WorkflowEngine";
 import { caseDocuments } from "@/brand/caseDocuments";
 import { caseDocumentOptions } from "@/workflows/caseDocumentOptions";
 import { triageLabel } from "@/workflows/vocabulary";
-import { startPortalFor } from "@/shell/DemoShell";
+import { startPortalFor } from "@/shell/portals";
 import { deriveKeanuStatus } from "@/portals/provider";
 import { deriveActivePatientStatus } from "@/portals/iassist/pages/Dashboard";
 import { ctx, runSteps, startFlow, withFrozenClock } from "./harness";
