@@ -1,5 +1,6 @@
 import WelcomeCard from "@/portals/patient/components/home/WelcomeCard";
 import PapNoInsuranceCard from "@/portals/patient/components/home/PapNoInsuranceCard";
+import BiTracker from "@/portals/patient/components/home/BiTracker";
 import InfoCard from "@/portals/patient/components/home/InfoCard";
 import PrescriptionsSection from "@/portals/patient/components/home/PrescriptionsSection";
 import SuggestedSection from "@/portals/patient/components/home/SuggestedSection";
@@ -43,6 +44,9 @@ export default function Index() {
           {!welcomeDismissed && !enrollmentAcknowledged && !caseStarted && <WelcomeCard />}
 
           {showPapNoInsuranceCard && <PapNoInsuranceCard />}
+
+          {/* Standard (fax) only: what BI and the PA are checking, while they run. It draws nothing once the PA is approved. */}
+          {scenarioFacts(workflowData.flowType).isStandardFaxPa && <BiTracker />}
 
           {/* Pendo Placeholder - Info Card */}
           <div className="hidden" data-pendo-id="home-info-card" title="Pendo: CoAssist Info Card" />

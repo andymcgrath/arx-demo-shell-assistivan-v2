@@ -73,6 +73,43 @@
       ]
     }
   },
+  "fax-standard-adherence": {
+    "flowType": "Fax_QS_PA_Approved",
+    "screens": {
+      "/sms-message": [
+        "AR",
+        "+1 (225) 514-0411",
+        "Text Message · SMS",
+        "Today 5:33 PM",
+        "Welcome! Your prescription is ready to process. Complete next step here:",
+        "https://go.iassist/g6w9",
+        "Reply STOP to opt out, HELP for help. Msg&data rates may apply.",
+        "Tap the link above to continue",
+        "+"
+      ],
+      "/otp-verification": [
+        "Technical Help",
+        "Important Safety Information",
+        "Prescribing Information",
+        "Enter your verification code",
+        "Please enter the 8-digit verification code provided to you by text message.",
+        "83145897",
+        "from Messages",
+        "Resend code",
+        "Patient assistance & medication access program",
+        "Legal",
+        "Privacy Policy",
+        "Terms of Use",
+        "Support",
+        "Contact Us",
+        "877-450-4412",
+        "Safety",
+        "Important Safety Info",
+        "Prescribing Information",
+        "©2026 AssistRx. All Rights Reserved. Intended for US residents only."
+      ]
+    }
+  },
   "fax-standard-pres": {
     "flowType": "Fax_QS_PA_Approved",
     "screens": {

@@ -54,6 +54,9 @@ import PharmacySelection from "./pages/PharmacySelection";
 import AdditionalMedications from "./pages/AdditionalMedications";
 import Allergies from "./pages/Allergies";
 import PharmacistConsult from "./pages/PharmacistConsult";
+import Articles from "./pages/Articles";
+import RequestRefill from "./pages/RequestRefill";
+import ReVerification from "./pages/ReVerification";
 import DeliveryAddress from "./pages/DeliveryAddress";
 import DeliveryDate from "./pages/DeliveryDate";
 import DeliveryPayment from "./pages/DeliveryPayment";
@@ -232,6 +235,9 @@ function PatientRoutes() {
           <Route path="/order-tracker"         element={<OrderTracker />} />
           <Route path="/order-shipped"         element={<OrderShipped />} />
           <Route path="/medication-delivered"  element={<MedicationDelivered />} />
+          <Route path="/articles"              element={<Articles />} />
+          <Route path="/request-refill"        element={<RequestRefill />} />
+          <Route path="/reverification"        element={<ReVerification />} />
           <Route path="/income-qualification"      element={<IncomeQualification />} />
           <Route path="/pap-income-verification"  element={<PapIncomeVerification />} />
           <Route path="/pap-enrollment-complete"  element={<PapEnrollmentComplete />} />

@@ -36,6 +36,9 @@ export const END_STATES = {
   /** The Rx was delivered, and the patient answered Triage's three intake questions on the way (Standard). */
   triage_intake_answered: (d: WorkflowData) =>
     d.pharmacyStatus === "delivered" && !!d.additionalMedicationsReviewed && !!d.allergiesReviewed && !!d.pharmacistConsultAnswered && d.pharmacistConsultRequested === true,
+  /** The Rx was delivered, an agent announced the PA, and the patient took every step after delivery (Standard). */
+  adherence_complete: (d: WorkflowData) =>
+    d.pharmacyStatus === "delivered" && !!d.paApprovalAnnounced && !!d.firstDoseEducationViewed && !!d.articlesViewed && !!d.refillRequested && !!d.reVerificationAcknowledged,
   /** The PA was denied and the scenario stops there. */
   pa_denied: (d: WorkflowData) => d.paStatus === "denied" && d.pharmacyStatus === "none",
   /** The Rx went to the provider, and the patient verified the transfer SMS. */
@@ -94,6 +97,22 @@ export const SCENARIOS: Scenario[] = [
       { type: "ANSWER_PHARMACIST_CONSULT", requested: true },
       { type: "SELECT_PHARMACY", pharmacy: PHARMACY },
       ...fulfillment,
+    ],
+  },
+  // Standard through to the end of the journey: an agent announces the approved PA, and after delivery the patient watches the
+  // first-dose guide, opens the articles, requests a refill, and opens the re-verification placeholder.
+  {
+    name: "fax-standard-adherence",
+    endsAt: "adherence_complete",
+    flowType: "Fax_QS_PA_Approved",
+    steps: [
+      { type: "REFERRAL_RECEIVED" }, { type: "INVITE" }, ...verifyIdentity,
+      { type: "COMPLETE_BI", result: "coverage_found" },
+      { type: "SUBMIT_PA" }, { type: "APPROVE_PA" },
+      { type: "ANNOUNCE_PA_APPROVED" },
+      { type: "SELECT_PHARMACY", pharmacy: PHARMACY },
+      ...fulfillment,
+      { type: "VIEW_FIRST_DOSE_EDUCATION" }, { type: "VIEW_ARTICLES" }, { type: "REQUEST_REFILL" }, { type: "ACKNOWLEDGE_REVERIFICATION" },
     ],
   },
   // PrES, an extra entry point on Standard (the `entry` fork's `pres` exit): the HCP's enrollment on the engagement site creates the case

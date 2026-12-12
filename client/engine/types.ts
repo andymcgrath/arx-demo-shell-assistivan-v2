@@ -176,6 +176,16 @@ export interface WorkflowData {
   allergies?: string[];
   pharmacistConsultAnswered?: boolean;
   pharmacistConsultRequested?: boolean;
+  /**
+   * Standard (fax) only. paApprovalAnnounced: an agent has told the patient the PA is approved (the phase rail's hand-off from
+   * benefits investigation to triage). firstDoseEducationViewed, articlesViewed, refillRequested: the patient's three steps
+   * after delivery. reVerificationAcknowledged: the patient opened the re-verification placeholder and tapped "Got it".
+   */
+  paApprovalAnnounced?: boolean;
+  firstDoseEducationViewed?: boolean;
+  articlesViewed?: boolean;
+  refillRequested?: boolean;
+  reVerificationAcknowledged?: boolean;
   /** iAssist_Buy_And_Bill only: when the HCP enrolled the patient in copay. */
   copayEnrolledAt?: string;
   /** iAssist Buy and Bill, patient consent by text: the household the patient confirmed in the patient app. */

@@ -38,6 +38,11 @@ export const STANDARD_SCREENS: ScreenMap = {
     { path: "/order-tracker", label: "Order Tracker", group: "{program} order", sticky: true },
     { path: "/order-shipped", label: "Order Shipped", group: "{program} order", sticky: true },
     { path: "/medication-delivered", label: "Medication Delivered", group: "{program} order", sticky: true },
+
+    // After delivery. The patient reaches them from the delivered screen by tap.
+    { path: "/articles", label: "Ongoing Support", group: "Staying on therapy", sticky: true },
+    { path: "/request-refill", label: "Request a Refill", group: "Staying on therapy", sticky: true },
+    { path: "/reverification", label: "Staying Enrolled (placeholder)", group: "Staying on therapy", sticky: true },
   ],
 
   rules: [
