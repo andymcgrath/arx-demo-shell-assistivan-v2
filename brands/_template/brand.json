@@ -3,6 +3,7 @@
   "slug": "REQUIRED: same as the folder name",
   "name": "REQUIRED: human name, tooling only",
   "title": "REQUIRED: browser tab title",
+  "enabledViews": ["full", "patient"],
   "demos": [
     {
       "id": "REQUIRED: unique within this brand",

@@ -2,6 +2,7 @@
   "slug": "pharmaessentia",
   "name": "PharmaEssentia",
   "title": "BESREMi Demo",
+  "enabledViews": ["full", "patient"],
   "demos": [
     {
       "id": "fax-qs-pa-approved",

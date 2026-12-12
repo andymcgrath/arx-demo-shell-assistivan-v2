@@ -2,6 +2,7 @@
   "slug": "abivax",
   "name": "Abivax",
   "title": "Abivax Demo",
+  "enabledViews": ["full", "patient"],
   "demos": [
     {
       "id": "coassist-copay-bridge",

@@ -2,6 +2,7 @@
   "slug": "celldex",
   "name": "Celldex",
   "title": "Celldex Barzolvolimab Demo",
+  "enabledViews": ["full", "patient"],
   "demos": [
     {
       "id": "iassist-pa-approved",

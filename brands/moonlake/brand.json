@@ -2,6 +2,7 @@
   "slug": "moonlake",
   "name": "Moon Lake",
   "title": "Sonelokimab Demo",
+  "enabledViews": ["full", "patient"],
   "demos": [
     {
       "id": "fax-qs-pa-approved",

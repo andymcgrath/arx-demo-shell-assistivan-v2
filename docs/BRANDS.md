@@ -172,6 +172,10 @@ The build merges it over the parent. Objects merge field by field. Arrays and va
 - The presenter never picks a branch live. To show another outcome, pick another demo from the dropdown.
 - To show one flow several ways, list it more than once with different `choices`. The brand test rejects two demos with the same flow and choices.
 
+## Views
+
+`enabledViews` lists the views a brand allows: `"full"` (the salesperson's view) and `"patient"` (the patient's phone alone, for the client to drive). Every brand sets `["full", "patient"]`, so every demo opens in either view from the header toggle or `?view=patient`. A brand left without the field gets `full` only, and no toggle. A brand that extends another takes its parent's list, so Hikma, Lilly, and RyzUp inherit Assistivan's. Set it again in a child only to change it. The brand test checks both rules. A demo may pin one view with `view`. None does yet.
+
 ## Images stay with their client
 
 The build keeps only the active brand's image folder, plus the folders of any brand it extends. Other clients' folders are deleted from the build, so their URLs return nothing on that site. A brand may therefore point only at images in its own folder or a parent's. The brand test checks this. `pnpm dev` still serves every folder.

@@ -2,6 +2,7 @@
   "slug": "tg-therapeutics",
   "name": "TG Therapeutics",
   "title": "BRIUMVI Demo",
+  "enabledViews": ["full", "patient"],
   "demos": [
     {
       "id": "iassist-pa-approved",

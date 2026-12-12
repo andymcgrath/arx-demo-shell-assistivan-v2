@@ -159,6 +159,17 @@ for (const slug of slugs) {
       expect(viewProblems(brand)).toEqual([]);
     });
 
+    it("enables the full and patient views, so every demo can open in the patient view", () => {
+      expect(brand.enabledViews).toEqual(["full", "patient"]);
+    });
+
+    it("sets enabledViews in its own file or inherits it, never both ways", () => {
+      const own = JSON.parse(fs.readFileSync(path.join(BRANDS_DIR, slug, "brand.json"), "utf8"));
+      // A brand that extends another takes the parent's list unless it sets its own.
+      if (own.extends) expect(own.enabledViews, `${slug} repeats its parent's enabledViews`).toBeUndefined();
+      else expect(own.enabledViews).toBeDefined();
+    });
+
     it("does not repeat the same flow and choices under two demos", () => {
       const keys = brand.demos.map((d: any) => JSON.stringify([d.flow, Object.entries(d.choices ?? {}).sort(), d.recipe ?? null]));
       expect(new Set(keys).size).toBe(keys.length);
