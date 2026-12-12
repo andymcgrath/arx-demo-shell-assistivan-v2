@@ -295,6 +295,45 @@ The plan's step 5 also had `StepExplainer`. That moves to step 06 (notes keyed b
 
 **Unrelated.** A folder `public/brands/alkermes-ryzup/` appeared untracked in the working tree during this step. I did not create it and did not commit it.
 
+### Patient view, rebase and port from the fork (branch `patient-view-rebase`, tags `patient-view/06` to `patient-view/13`)
+
+The patient-view branch was 133 commits behind `main`. It was rebased onto `main` on a new branch, then the newer patient screens in `../arx-demo-patient` were ported into `main`'s structure. Tests went from 1868 on `main` to 2414. The type-error baseline is 0. Not merged to `main`. Nothing here has been run in a browser.
+
+- **06, rebase.** Conflicts were in `DemoShell.tsx`, `brand/schema.ts`, `triggers`, and the stage ladders. `main`'s structure won and the view logic stayed. The trigger panel and the rail now read the definition: `Rule.probe` gives a rule's own payload (the prescriber's NPI and PIN), `Rule.from` accepts the Gateway tab, and trigger kind is judged per scenario, so `SUBMIT_PA` is manual on a fax scenario and a result on a CoAssist one. `stageJump.ts` is one dispatch, and each ladder module owns its labels. This fixed a bug on `main`: the jump menu sent HCP enrollment, web copay and the APA scenarios to the Fax ladder. The skin screens read tokens only.
+- **07, brands.** `enabledViews: ["full", "patient"]` is in the eleven standalone brand files and the template. Hikma, Lilly and RyzUp inherit it from Assistivan. The template's `extends` could not set it once for all brands, because most brands are standalone.
+- **08, toggle.** It sits beside the demo picker in the `DemoShell` header. The view survives a demo switch, Reset All and a stage jump.
+- **09, matrix.** `view.matrix.test.ts` reads every committed brand and demo. `shell/portals.ts` holds the tab list so tests need not load every portal.
+- **10, triage intake.** Additional medications, allergies and the pharmacist question are inline in the Standard workflow, with ordered preconditions. `nextPath()` reads the screen catalog, so a screen never names its successor.
+- **11, adherence.** Articles, refill, the re-verification placeholder (labeled, no behavior) and the BI tracker. The five fork events are rules with preconditions. `ANNOUNCE_PA_APPROVED` is an agent step that nothing reads yet.
+- **12, journey and rail.** The fork's explainers are `journey` metadata on the Standard definition, read by a `StepExplainer` skin slot. The rail asks for the intake and the steps after delivery, and Next waits for a patient step that comes before a back-office step.
+- **13, 2FA and fixes.** The skin's two-factor screens are the fork's, tokenized. The patient view asks for a typed phone number, not the last four digits on file, because the client drives it alone. Of the fork's fixes, only `forceNav` reproduced on `main` (the phone stayed frozen when the shell fired a step), and it is ported. Back as RESET plus replay and the phase jump do not reproduce, and tests guard them.
+
+**The fork's `navigate(-1)` bug does not apply to `main`.** The fork's `EnrollmentShell.tsx` and `Admin.tsx` call the browser's history. On `main`, `EnrollmentShell` uses `usePatientBack`, which undoes the last step and only then steps the portal's own history, and that history never leaves its first entry (`portalRouter.test.ts`). There is no `Admin.tsx`, and `/admin` does not ship in client builds.
+
+**`arx-demo-patient` is retired** once these are merged. It is not deleted. What it still holds and why it was not ported:
+- Its own engine (`workflowMachine.ts`, `WorkflowEngine.ts`, `workflows/*.ts`): one machine per scenario, copy-pasted. `main` has the shared factory (rule 1).
+- Branding admin (`Admin.tsx`, the `netlify/functions/admin-*` set, `brand-active`, `serve-upload`, the asset library and color picker): brand config is committed JSON, and `/admin` must not ship to clients.
+- `standardPhaseNav.ts`: phases, pills, Back and jump replay lists. The journey metadata, the ladders and the trigger rows replace them. The "Not needed" pills for PA appeal and financial assistance were not carried over.
+- `DemoConfigurator.tsx`: the header picker, the Demo Lab and Reset All cover it. Its three behavior toggles were stored and never read.
+- `triggerEvents.ts`: replaced by `engine/workflow/triggers.ts`.
+- Vendored `components/ui/*`: `client/ui` is the one kit.
+- Standard behavior `main` does not have, left out because it was not on the list: the patient-side address, date and delivery confirmation events, the PA-approved text and code re-check for Standard, the "order in pharmacy" wording, the tracker split into Preparing, In transit and Delivered with a hold on Delivered, and a sample first-dose video loaded from YouTube.
+- Docs (`ARCHITECTURE*.md`, `CONSISTENCY_*.md`, `PROMPTING_GUIDE.md`), `package-lock.json`, `deno.lock`, and `dist/`: out of date or against the repo rules.
+
+**Findings, not fixed.**
+- `DemoShell.tsx` is 885 lines, over the 600 limit.
+- About one full test run in three reports 109 of 110 test files with no failure. Two jsdom render files drop out. Repeated runs are green and the cause is not found.
+- `main`'s `CoA_HCP_Enroll` test checked a ladder the jump menu did not use. The dispatch now matches the test.
+
+**Needs a browser check.** Everything above reads classes and text in jsdom, not pixels.
+- The Full and Patient toggle beside the picker, and `?view=patient`, on a few brands, including one with `fidelity: "exact"`.
+- The patient view's three columns (rail 280 px, phone, "Behind the scenes" 340 px) on a laptop-width window, and `StepExplainer` in the brand's colors on a dark shell.
+- The new screens in the phone frame: the intake, the BI tracker, "Staying on track", the refill and re-verification screens, and the status rows' step-row colors under an exact-fidelity brand.
+- The boxed two-factor screens, the SMS tap cue, and the phone-number entry.
+- Next, Back and jump end to end for Standard, including the phone following a Trigger panel step (`forceNav`).
+- The first-dose guide sample, and a brand that sets an education video.
+- Every demo of the other nine scenarios through the rail. The matrix proves the patient portal is the only tab, not that each demo plays.
+
 ## Short answers
 
 **Simplify what?** Four things drive most of the complexity: customer variants kept as diverged branches, six near-identical workflow machines, three vendored copies of every portal UI kit, and a brand system whose live source of truth is per-site Netlify Blobs.
