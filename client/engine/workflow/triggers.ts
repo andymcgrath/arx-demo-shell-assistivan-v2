@@ -127,6 +127,22 @@ function patchOf(rule: Rule, data: WorkflowData, event: { type: string }, scenar
   }
 }
 
+/**
+ * What the workflow would do with this event now: whether a rule takes it, and whether it would change anything. A rule that
+ * cannot say what it sets (it needs more of its event) counts as changing something. Pure: the data in, a verdict out.
+ */
+export function outcomeOf(
+  def: WorkflowDefinition,
+  data: WorkflowData,
+  event: { type: string; [k: string]: unknown },
+): { allowed: boolean; changes: boolean; patch: Partial<WorkflowData> } {
+  const scenario = def.scenarios[data.flowType];
+  const rule = scenario && allowedRule(rulesFor(def, scenario), data, event, scenario);
+  if (!rule || !scenario) return { allowed: false, changes: false, patch: {} };
+  const patch = patchOf(rule, data, event, scenario);
+  return { allowed: true, changes: !changesNothing(patch, data), patch: patch ?? {} };
+}
+
 /** True when running the rule would change nothing: every field it sets already holds that value. */
 function changesNothing(patch: Partial<WorkflowData> | undefined, data: WorkflowData): boolean {
   if (!patch) return false;

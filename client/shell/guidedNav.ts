@@ -7,17 +7,27 @@
  */
 import type { FlowType, WorkflowData } from "@/engine/types";
 import { derivePatientRoute } from "@/engine/WorkflowEngine";
-import { allowsNow, isFireable, sourcePortal, rulesFor, type TriggerRow } from "@/engine/workflow/triggers";
+import { allowsNow, isFireable, outcomeOf, sourcePortal, rulesFor, type TriggerRow } from "@/engine/workflow/triggers";
 import { definitionFor } from "@/workflows/definitions";
 import { screenMapFor } from "@/workflows/screenMaps";
+import type { LadderEvent } from "./coassistLadders";
 import { jumpEvents, stageList } from "./stageJump";
 import { firstUnfinishedStage, isFinished, PROGRESS_NAMES, progress } from "./stageAt";
+
+/**
+ * The events Skip would send for the patient, in order: the patient's own steps in the current stage that the case has not taken
+ * yet. Empty when there is nothing safe to send, and `blocked` says why.
+ */
+export interface SkipPlan {
+  events: LadderEvent[];
+  blocked?: string;
+}
 
 export type NextStep =
   /** Send this row. */
   | { kind: "fire"; row: TriggerRow }
-  /** The patient does the next thing, on the phone. */
-  | { kind: "patient"; hint: string }
+  /** The patient does the next thing, on the phone. `skip` is what the presenter can do in the patient's place. */
+  | { kind: "patient"; hint: string; skip: SkipPlan }
   /** The machine does the next thing on its own, after its delay. */
   | { kind: "wait"; row: TriggerRow; hint: string }
   /** The last stage is where the case is. */
@@ -27,6 +37,11 @@ export type NextStep =
 function addedLadder(flowType: FlowType, stage: number, choices: Record<string, string> | undefined) {
   const before = stage > 1 ? jumpEvents(flowType, stage - 1, choices).length : 0;
   return jumpEvents(flowType, stage, choices).slice(before);
+}
+
+/** The events of the stages before `stage`, in ladder order. */
+function earlierLadder(flowType: FlowType, stage: number, choices: Record<string, string> | undefined) {
+  return stage > 1 ? jumpEvents(flowType, stage - 1, choices) : [];
 }
 
 /**
@@ -43,6 +58,38 @@ function patientTurnBefore(flowType: FlowType, data: WorkflowData, ladder: { typ
     const rule = rules.find((r) => r.on === e.type);
     return !!rule && sourcePortal(rule) === "patient" && allowsNow(def, data, e);
   });
+}
+
+/**
+ * What Skip sends: walk the stage's ladder in order, on a copy of the data. A patient step the workflow would take now, and that
+ * changes something, goes in the list, and the copy moves on as that step would move it. A step the case already took, or one the
+ * workflow does not take, is passed over. A back-office step still to do ends the list: that is the stage boundary, and Next sends
+ * it. Each event is a real machine event with the ladder's own sample payload, so a precondition that does not hold keeps it out.
+ */
+function skipPlan(flowType: FlowType, data: WorkflowData, earlier: LadderEvent[], ladder: LadderEvent[]): SkipPlan {
+  const def = definitionFor(flowType);
+  if (!def) return { events: [], blocked: "this workflow has no definition" };
+  const events: LadderEvent[] = [];
+  let sim = data;
+  let held: string | undefined;
+  // The stages before this one come first: a web case starts with the patient's own submit in stage 1, which no stage adds.
+  // Only the patient's steps count there. Back-office steps of the stages before are Next's to have sent already.
+  for (const e of [...earlier, ...ladder]) {
+    const outcome = outcomeOf(def, sim, e);
+    if (e.portal !== "patient") {
+      if (ladder.includes(e) && outcome.allowed && outcome.changes) {
+        held = e.type;
+        break;
+      }
+      continue;
+    }
+    if (!outcome.allowed || !outcome.changes) continue;
+    events.push(e);
+    sim = { ...sim, ...outcome.patch };
+  }
+  if (events.length) return { events };
+  if (held) return { events, blocked: `${held} comes first and is a back-office step, and Next has no row for it` };
+  return { events, blocked: ladder.length ? "no patient step in this stage is open to the workflow now" : "this stage has no patient step" };
 }
 
 /** The label of the screen the patient is on, from the workflow's screen list. Undefined when it has none. */
@@ -90,5 +137,5 @@ export function nextStep(flowType: FlowType, data: WorkflowData, rows: TriggerRo
   }
 
   const label = screenLabel(flowType, data, route);
-  return { kind: "patient", hint: label ? `Continue on the phone: ${label}` : "Continue on the phone" };
+  return { kind: "patient", hint: label ? `Continue on the phone: ${label}` : "Continue on the phone", skip: skipPlan(flowType, data, todo === null ? [] : earlierLadder(flowType, todo, choices), ladder) };
 }
