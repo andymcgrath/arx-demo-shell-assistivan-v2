@@ -5,12 +5,12 @@
 export function TapDot() {
   return (
     <span className="relative flex h-3 w-3 flex-shrink-0" aria-hidden="true">
-      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-arx-primary opacity-75" />
-      <span className="relative inline-flex h-3 w-3 rounded-full bg-arx-primary" />
+      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-arx-white opacity-75" />
+      <span className="relative inline-flex h-3 w-3 rounded-full bg-arx-white" />
     </span>
   );
 }
 
 export function TapHint() {
-  return <p className="text-xs text-arx-primary text-center animate-pulse">Tap the link above to continue</p>;
+  return <p className="text-xs text-arx-white text-center animate-pulse">Tap the link above to continue</p>;
 }

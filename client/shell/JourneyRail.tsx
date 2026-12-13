@@ -1,21 +1,11 @@
-import { Check, ChevronLeft, ChevronRight, ClipboardList, FileText, Heart, Repeat, ShieldCheck, Truck, type LucideIcon } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { createInitialWorkflowData } from "@/engine/workflow/baseData";
 import { journeyAt } from "@/engine/workflow/journey";
 import type { JourneyPhase } from "@/engine/workflow/types";
 import { doneCount, useJourneyReplay } from "./useJourneyReplay";
+import { phaseStyle as styleOf } from "./phaseStyle";
 import { nextStep } from "./guidedNav";
 import { useTriggerRows } from "./useTriggerRows";
-
-/** One icon and one color per phase, by position. They are shell chrome, so they are not brand colors. */
-const PHASE_STYLE: { icon: LucideIcon; color: string }[] = [
-  { icon: FileText, color: "#AFA9EC" },
-  { icon: ClipboardList, color: "rgba(255,255,255,.85)" },
-  { icon: ShieldCheck, color: "#60A5FA" },
-  { icon: Truck, color: "#FAC775" },
-  { icon: Heart, color: "#97C459" },
-  { icon: Repeat, color: "#F09595" },
-];
-const styleOf = (i: number) => PHASE_STYLE[i % PHASE_STYLE.length];
 
 /**
  * The patient view's phase rail for a workflow that tells a journey (its `journey` metadata). An icon rail lists the phases.

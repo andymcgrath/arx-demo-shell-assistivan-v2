@@ -1,6 +1,7 @@
 import { Check } from "lucide-react";
 import { usePersonaState } from "@/engine/WorkflowProvider";
 import { journeyAt } from "@/engine/workflow/journey";
+import { phaseStyle } from "./phaseStyle";
 import { definitionFor } from "@/workflows/definitions";
 
 /**
@@ -18,11 +19,12 @@ export default function StepExplainer() {
   if (!journey?.length) return null;
   const { phases, phaseIndex } = journeyAt(journey, workflowData);
   const phase = phases[phaseIndex];
+  const { accent } = phaseStyle(phaseIndex);
 
   return (
     <aside aria-label="Behind the scenes" className="flex-1 min-w-[320px] overflow-y-auto px-8 py-8">
       <div className="max-w-md bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-        <p className="text-[11px] font-semibold uppercase tracking-wide mb-1 text-indigo-500">Behind the scenes</p>
+        <p className="text-[11px] font-semibold uppercase tracking-wide mb-1" style={{ color: accent }}>Behind the scenes</p>
         <h2 className="text-xl font-bold text-slate-800 mb-4">{phase.name}</h2>
 
         <ol className="space-y-2.5">
@@ -32,10 +34,11 @@ export default function StepExplainer() {
               <li
                 key={step.id}
                 aria-current={current ? "step" : undefined}
-                className={`rounded-xl px-4 py-3 border-[1.5px] ${current ? "border-indigo-400 bg-indigo-50" : "border-transparent"}`}
+                className="rounded-xl px-4 py-3 border-[1.5px]"
+                style={{ background: current ? `${accent}1F` : "transparent", borderColor: current ? accent : "transparent" }}
               >
                 <p className={`flex items-center gap-1.5 text-[13px] font-semibold mb-1 ${current ? "text-slate-800" : "text-slate-600"}`}>
-                  {step.status === "done" && <Check className="w-3.5 h-3.5 text-indigo-500" strokeWidth={3} aria-label="Done" />}
+                  {step.status === "done" && <Check className="w-3.5 h-3.5" style={{ color: accent }} strokeWidth={3} aria-label="Done" />}
                   {step.label}
                 </p>
                 <p className="text-[12.5px] leading-relaxed text-slate-600">{step.explainer}</p>

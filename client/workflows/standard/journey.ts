@@ -53,8 +53,8 @@ export const STANDARD_JOURNEY: JourneyPhase[] = [
       {
         id: "pa_outcome",
         label: "PA decision",
-        done: (d) => d.paStatus !== "denied",
-        explainer: "The payer denied the prior authorization. The Standard scenario stops here: there is no appeal, so the case does not move on to triage.",
+        done: (d) => d.paStatus === "approved",
+        explainer: "An approval moves the case on to triage. A denial stops the Standard scenario here: there is no appeal, so the case does not move on.",
       },
     ],
   },
