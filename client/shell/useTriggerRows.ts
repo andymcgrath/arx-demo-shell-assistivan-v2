@@ -6,6 +6,7 @@ import { eventFor, triggerRows, type TriggerRow } from "@/engine/workflow/trigge
 import { definitionFor } from "@/workflows/definitions";
 import { stageMapFor } from "@/workflows/stageMaps";
 import { useDemoStore } from "@/store/demoStore";
+import type { SkipPlan } from "./guidedNav";
 import { defaultPayload } from "./triggerPayloads";
 
 /**
@@ -19,6 +20,8 @@ export function useTriggerRows() {
   const data = useSelector(actor, (s) => (s.context as { workflowData: WorkflowData }).workflowData);
   const forceNav = useDemoStore((s) => s.forceNav);
   const [lastFired, setLastFired] = useState("");
+  /** Why the last Skip stopped, or empty. */
+  const [skipNote, setSkipNote] = useState("");
   /** Stages this hook has open. */
   const viewing = useRef(new Set<string>());
 
@@ -59,5 +62,25 @@ export function useTriggerRows() {
     setLastFired(row.kind === "agent" ? `${row.label}: waiting ${wait}` : `Sent ${row.label}`);
   };
 
-  return { data, rows, fire, lastFired };
+  /**
+   * Skip: sends the events the patient would have sent, in order, as real machine events. An event the machine would not take
+   * stops it there: the case stays where it is and `skipNote` says which one was refused. Nothing is forced.
+   */
+  const skip = (plan: SkipPlan) => {
+    let sent = 0;
+    setSkipNote("");
+    for (const e of plan.events) {
+      if (!actor.getSnapshot().can(e as any)) {
+        setSkipNote(`Skip stopped: the workflow refused ${e.type}, so the case stays where it is.`);
+        break;
+      }
+      actor.send(e as any);
+      sent++;
+    }
+    // Sent from the shell, not the phone: the phone moves to the screen for the new state.
+    if (sent) forceNav();
+    setLastFired(sent ? `Skipped ${sent} patient ${sent === 1 ? "step" : "steps"}` : "");
+  };
+
+  return { data, rows, fire, skip, skipNote, lastFired };
 }

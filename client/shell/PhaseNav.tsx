@@ -1,9 +1,10 @@
 import { useMemo } from "react";
-import { ChevronLeft, ChevronRight, Check } from "lucide-react";
+import { ChevronLeft, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { nextStep } from "./guidedNav";
 import { stageAt } from "./stageAt";
 import { stageList } from "./stageJump";
+import StepButton from "./StepButton";
 import { useStageJump } from "./useStageJump";
 import { useTriggerRows } from "./useTriggerRows";
 import { definitionFor } from "@/workflows/definitions";
@@ -18,13 +19,14 @@ import JourneyRail from "./JourneyRail";
  * is on (shell/stageAt.ts), and the step Next takes (shell/guidedNav.ts).
  */
 function StageLadderNav() {
-  const { data, rows, fire } = useTriggerRows();
+  const { data, rows, fire, skip, skipNote } = useTriggerRows();
   const jump = useStageJump();
   const stages = useMemo(() => stageList(data.flowType, data.choices), [data.flowType, data.choices]);
   const at = stageAt(data.flowType, data.choices, data);
   const next = nextStep(data.flowType, data, rows);
 
-  const label = next.kind === "fire" ? `Next: ${next.row.label}` : next.kind === "done" ? "Journey complete" : next.hint;
+  const blocked = next.kind === "patient" ? next.skip.blocked : undefined;
+  const label = skipNote || (next.kind === "fire" ? `Next: ${next.row.label}` : next.kind === "done" ? "Journey complete" : blocked ? `${next.hint}. Skip is off: ${blocked}.` : next.hint);
 
   return (
     <aside aria-label="Your journey" className="w-[280px] shrink-0 bg-[#0f172a] border-r border-white/10 flex flex-col overflow-y-auto">
@@ -83,14 +85,12 @@ function StageLadderNav() {
             <ChevronLeft size={13} aria-hidden="true" />
             Back
           </button>
-          <button
-            onClick={() => next.kind === "fire" && fire(next.row)}
-            disabled={next.kind !== "fire"}
+          <StepButton
+            next={next}
+            fire={fire}
+            skip={skip}
             className="flex items-center gap-1 text-[12px] font-semibold rounded-md px-3 py-1.5 bg-indigo-400 text-[#0f172a] transition-colors hover:bg-indigo-300 disabled:opacity-30 disabled:cursor-not-allowed"
-          >
-            Next
-            <ChevronRight size={13} aria-hidden="true" />
-          </button>
+          />
         </div>
       </div>
     </aside>

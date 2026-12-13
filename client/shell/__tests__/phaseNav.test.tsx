@@ -3,6 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { getWorkflowActor, switchWorkflow, useActorStore } from "@/engine/actorSingleton";
 import { WorkflowProvider } from "@/engine/WorkflowProvider";
+import { derivePatientRoute } from "@/engine/WorkflowEngine";
+import { journeyAt } from "@/engine/workflow/journey";
+import { definitionFor } from "@/workflows/definitions";
+import { ctx, startFlow } from "@/engine/__tests__/harness";
 import PhaseNav from "@/shell/PhaseNav";
 import { useDemoStore } from "@/store/demoStore";
 import { stageList } from "@/shell/stageJump";
@@ -38,6 +42,7 @@ const mount = () =>
     </WorkflowProvider>,
   );
 const next = () => screen.getByRole("button", { name: /^Next/ }) as HTMLButtonElement;
+const skip = () => screen.getByRole("button", { name: /^Skip/ }) as HTMLButtonElement;
 const back = () => screen.getByRole("button", { name: /^Back/ }) as HTMLButtonElement;
 
 describe("phase rail", () => {
@@ -58,9 +63,44 @@ describe("phase rail", () => {
     // The invite is the back office's too.
     fireEvent.click(next());
     expect(data().enrollmentInviteSent).toBe(true);
-    // Now the patient's turn: Next is off and the rail says so.
-    expect(next().disabled).toBe(true);
+    // Now the patient's turn: Next gives way to Skip, and the rail still says what the patient would do.
+    expect(screen.queryByRole("button", { name: /^Next/ })).toBeNull();
+    expect(skip().disabled).toBe(false);
     expect(screen.getByText(/Continue on the phone/)).toBeTruthy();
+  });
+
+  it("Skip on Consent sends the patient's steps as machine events, lands on Patient enrolled, and moves the phone", () => {
+    mount();
+    fireEvent.click(next());
+    fireEvent.click(next());
+    expect(data().consentStatus).not.toBe("confirmed");
+    const nonce = useDemoStore.getState().forceNavNonce;
+    fireEvent.click(skip());
+    // The text, the code and the consent all count as done, through the machine.
+    expect(data().smsVerified).toBe(true);
+    expect(data().otpVerified).toBe(true);
+    expect(data().consentStatus).toBe("confirmed");
+    // "Patient enrolled" is done the moment consent is confirmed, so the whole Enrollment phase completes and the rail moves on to
+    // Benefits. The phone follows (the same signal an undo or a Trigger step sends).
+    const enrollment = journeyAt(definitionFor("Fax_QS_PA_Approved")!.journey!, data()).phases[1];
+    expect(enrollment.steps.map((s) => s.status)).toEqual(["done", "done", "done"]);
+    expect(screen.getByText("phase 3 of 6")).toBeTruthy();
+    expect(useDemoStore.getState().forceNavNonce).toBeGreaterThan(nonce);
+    // The phone's screen is the one the patient reaches by tapping through, not a copy of it.
+    const tapped = startFlow("Fax_QS_PA_Approved");
+    for (const [type, portal] of [["REFERRAL_RECEIVED", "crm"], ["INVITE", "crm"], ["VERIFY_SMS", "patient"], ["VERIFY_OTP", "patient"], ["CONFIRM_CONSENT", "patient"]]) tapped.send({ type, portal } as any);
+    expect(derivePatientRoute({ workflowData: data() } as any)).toBe(derivePatientRoute(ctx(tapped) as any));
+    tapped.stop();
+  });
+
+  it("tapping on the phone works as before: Skip then sends only what is left", () => {
+    mount();
+    fireEvent.click(next());
+    fireEvent.click(next());
+    act(() => void actor.send({ type: "VERIFY_SMS", portal: "patient" } as any));
+    fireEvent.click(skip());
+    expect(data().otpVerified).toBe(true);
+    expect(data().consentStatus).toBe("confirmed");
   });
 
   it("opens the BI stage for the client and moves the stage when the result lands", () => {

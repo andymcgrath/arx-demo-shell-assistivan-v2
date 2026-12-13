@@ -1,10 +1,11 @@
-import { Check, ChevronLeft, ChevronRight } from "lucide-react";
+import { Check, ChevronLeft } from "lucide-react";
 import { createInitialWorkflowData } from "@/engine/workflow/baseData";
 import { journeyAt } from "@/engine/workflow/journey";
 import type { JourneyPhase } from "@/engine/workflow/types";
 import { doneCount, useJourneyReplay } from "./useJourneyReplay";
 import { phaseStyle as styleOf } from "./phaseStyle";
 import { nextStep } from "./guidedNav";
+import StepButton from "./StepButton";
 import { useTriggerRows } from "./useTriggerRows";
 
 /**
@@ -14,13 +15,14 @@ import { useTriggerRows } from "./useTriggerRows";
  * (shell/useJourneyReplay.ts). The phases, the steps, and where the case is all come from the workflow.
  */
 export default function JourneyRail({ journey }: { journey: JourneyPhase[] }) {
-  const { data, rows, fire } = useTriggerRows();
+  const { data, rows, fire, skip, skipNote } = useTriggerRows();
   const { toPhase, back } = useJourneyReplay(journey);
   const view = journeyAt(journey, data);
   const phase = view.phases[view.phaseIndex];
   const { color } = styleOf(view.phaseIndex);
   const next = nextStep(data.flowType, data, rows);
-  const hint = next.kind === "done" ? "Journey complete" : next.kind === "fire" ? "" : next.hint;
+  const blocked = next.kind === "patient" ? next.skip.blocked : undefined;
+  const hint = skipNote || (next.kind === "done" ? "Journey complete" : next.kind === "fire" ? "" : blocked ? `${next.hint}. Skip is off: ${blocked}.` : next.hint);
   const canGoBack = doneCount(view) > doneCount(journeyAt(journey, createInitialWorkflowData(data.flowType)));
 
   return (
@@ -105,15 +107,13 @@ export default function JourneyRail({ journey }: { journey: JourneyPhase[] }) {
             <ChevronLeft size={13} aria-hidden="true" />
             Back
           </button>
-          <button
-            onClick={() => next.kind === "fire" && fire(next.row)}
-            disabled={next.kind !== "fire"}
+          <StepButton
+            next={next}
+            fire={fire}
+            skip={skip}
             className="flex items-center gap-1 text-[12px] font-medium rounded-md px-3 py-1.5 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
             style={{ background: color, color: "#0f172a" }}
-          >
-            Next
-            <ChevronRight size={13} aria-hidden="true" />
-          </button>
+          />
         </div>
         {hint && (
           <p className="mt-3 text-[12px] leading-snug" style={{ color: "rgba(255,255,255,.6)" }} aria-live="polite">
