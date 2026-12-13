@@ -24,7 +24,7 @@ export default function ManufacturerLogo({
   const classes = `${MANUFACTURER_LOGO_SIZES[size]} ${className ?? ""}`.trim();
 
   if (variant === "hsl(var(--arx-white))") {
-    return <img src={MANUFACTURER.logo.white} alt={MANUFACTURER.name} className={classes} />;
+    return <img src={MANUFACTURER.logo.white} alt={MANUFACTURER.name} className={classes} data-logo={size} />;
   }
 
   return (
@@ -32,6 +32,7 @@ export default function ManufacturerLogo({
       src={MANUFACTURER.logo.colors}
       alt={MANUFACTURER.name}
       className={classes}
+      data-logo={size}
       style={MANUFACTURER.logo.requiresFilter ? { filter: TEAL_FILTER } : undefined}
     />
   );
