@@ -214,8 +214,9 @@ export interface Rule<E = any, C = any> {
    */
   autoOnly?: boolean;
   /**
-   * The app a person sends this event from, for a rule that logs nothing (no `emit`). A rule with `emit` already says
-   * so through `emit.portal`. Without either, the Trigger panel does not offer the event.
+   * The app a person sends this event from. Without it, the first `emit.portal` says so, which is where the step shows in the
+   * log. Set it when the two differ: the CRM agent approves an application and the log entry shows on the patient's side.
+   * Without either, the Trigger panel does not offer the event.
    */
   from?: Surface;
   /**

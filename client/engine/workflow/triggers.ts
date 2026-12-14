@@ -63,9 +63,9 @@ const humanize = (event: string) =>
     .map((w, i) => (ACRONYMS.has(w) ? (w === "medbv" ? "MedBV" : w.toUpperCase()) : i === 0 ? w[0].toUpperCase() + w.slice(1) : w))
     .join(" ");
 
-/** The app that sends an event in the full view: the rule's first log entry, or its `from`. Undefined: the rule says neither. */
+/** The app that sends an event in the full view: the rule's `from`, or its first log entry. Undefined: the rule says neither. */
 export function sourcePortal(rule: Rule): Surface | undefined {
-  return toArray(rule.emit)[0]?.portal ?? rule.from;
+  return rule.from ?? toArray(rule.emit)[0]?.portal;
 }
 
 /**

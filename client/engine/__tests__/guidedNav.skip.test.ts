@@ -26,8 +26,6 @@ const DEMO_CHOICES: Record<string, Record<string, string>> = {
 /** Golden paths the Skip walk cannot finish, with the reason. An entry that now passes fails the test, so the list only shrinks. */
 const NO_SAFE_SKIP: Record<string, { reason: string; holds?: string }> = {
   "fax-standard-pa-denied": { reason: "the Standard scenario has no denied branch, so no step leads to a denied PA" },
-  "coa-dtp-pa-denied-cash-offer": { reason: "Next calls it a patient step, but the next step is the agent's PA decision, and the ladder only knows the approved path", holds: "APPROVE_PA" },
-  "iassist-buy-and-bill-pap": { reason: "Next calls it a patient step, but the next step is the provider's PAP approval, which has no row", holds: "APPROVE_PAP" },
 };
 
 /**

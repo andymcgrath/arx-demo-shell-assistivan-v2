@@ -22,6 +22,8 @@
 import { biForkFor, ENROLL_AND_VERIFY } from "@/workflows/coassist/forks";
 import { forkStageEvents } from "@/engine/workflow/forks";
 import { isTransferScenario, transferStageEvents } from "./transferLadders";
+import { withRecipeOverride } from "@/engine/workflow/recipeOverride";
+import { definitionFor } from "@/workflows/definitions";
 import { scenarioFacts } from "@/workflows/scenarioFacts";
 
 export interface LadderEvent {
@@ -121,6 +123,17 @@ function hcpStageEvents(stage: number): LadderEvent[] {
   return out;
 }
 
+/**
+ * True when the `pa` fork picks the denied exit and the recipe's `cash_offer` block is the plain denial path (DTP and Copay,
+ * variant `pa_denied`): the PA is denied, then the patient gets a cash offer. The Bridge has its own variant and its own ladder.
+ */
+function deniedToCashOffer(flowType: CoassistLadderFlow, choices: Record<string, string>): boolean {
+  if (choices.pa !== "denied") return false;
+  const scenario = definitionFor(flowType)?.scenarios[flowType];
+  const recipe = scenario && withRecipeOverride(scenario).recipe;
+  return !!recipe?.modules.some((m) => m.id === "cash_offer" && m.props?.variant === "pa_denied");
+}
+
 export function coassistStageEvents(
   flowType: CoassistLadderFlow,
   stage: number,
@@ -140,7 +153,20 @@ export function coassistStageEvents(
   if (upTo(2)) out.push(...IDENTITY);
   // Stage 3 (BI running) needs no event: REFERRAL_RECEIVED starts BI, and COMPLETE_BI submits the PA when one is required.
 
-  {
+  if (deniedToCashOffer(flowType, choices)) {
+    // The `pa` fork's denied exit: the PA is denied, the agent sends the cash offer, the patient pays, and the case goes on to the
+    // address and date as it does after an approval.
+    if (upTo(4)) out.push(ev("COMPLETE_BI", "crm"), ev("DENY_PA", "provider"));
+    if (upTo(5)) {
+      out.push(
+        ev("SEND_CASH_OFFER", "crm"),
+        ev("PATIENT_PAYS", "patient"),
+        ev("VERIFY_PAYMENT", "crm"),
+        ev("PATIENT_SETS_ADDRESS", "patient"),
+        ev("PATIENT_SELECTS_SHIP_DATE", "patient"),
+      );
+    }
+  } else {
     if (upTo(4)) {
       out.push(
         ev("COMPLETE_BI", "crm"),
