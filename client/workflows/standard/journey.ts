@@ -47,7 +47,7 @@ export const STANDARD_JOURNEY: JourneyPhase[] = [
       {
         id: "prior_authorization",
         label: "Prior authorization check",
-        done: (d) => d.paStatus === "approved" || d.paStatus === "denied",
+        done: (d) => d.paStatus !== "none",
         explainer: "If the payer requires prior authorization, the provider submits it after an email from the program, and the CRM tracks the payer's decision here.",
       },
       {

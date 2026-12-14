@@ -58,6 +58,25 @@ describe("where the case is in the journey", () => {
     });
   });
 
+  it("stops on the PA decision once the provider has submitted, before the payer decides", () => {
+    withFrozenClock(() => {
+      const bi: Step[] = [...ENROLLED, { type: "COMPLETE_BI", result: "coverage_found" }];
+      expect(current(bi)).toEqual({ phase: "Benefits investigation", step: "Prior authorization check" });
+      expect(current([...bi, { type: "SUBMIT_PA" }])).toEqual({ phase: "Benefits investigation", step: "PA decision" });
+      expect(current([...bi, { type: "SUBMIT_PA" }, { type: "APPROVE_PA" }])).toEqual({ phase: "Triage", step: "PA approval announced" });
+      expect(current([...bi, { type: "SUBMIT_PA" }, { type: "DENY_PA" }])).toEqual({ phase: "Benefits investigation", step: "PA decision" });
+    });
+  });
+
+  it("stops on the PA decision after submit for a case that entered through PrES", () => {
+    withFrozenClock(() => {
+      const actor = startFlow(FLOW, { choices: { entry: "pres" } });
+      runSteps(actor, [{ type: "PRES_SUBMIT" }, { type: "INVITE" }, { type: "VERIFY_SMS" }, { type: "VERIFY_OTP" }, { type: "CONFIRM_CONSENT" }, { type: "COMPLETE_BI", result: "coverage_found" }, { type: "SUBMIT_PA" }]);
+      const view = journeyAt(STANDARD_JOURNEY, ctx(actor).workflowData);
+      expect(view.phases[view.phaseIndex].steps.find((s) => s.status === "current")?.label).toBe("PA decision");
+    });
+  });
+
   it("stays on the PA decision when the PA is denied, and does not announce a triage hand-off", () => {
     withFrozenClock(() => {
       expect(current([...ENROLLED, { type: "COMPLETE_BI", result: "coverage_found" }, { type: "SUBMIT_PA" }, { type: "DENY_PA" }])).toEqual({ phase: "Benefits investigation", step: "PA decision" });
