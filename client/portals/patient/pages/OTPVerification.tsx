@@ -1,23 +1,26 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "@/lib/portalRouter";
 import { usePatientStore } from "@/store/patientStore";
-import { useWorkflowDispatch } from "@/engine/WorkflowProvider";
-import { MessageCircle } from "lucide-react";
+import { useWorkflowDispatch, usePersonaState } from "@/engine/WorkflowProvider";
+import { ArrowLeft } from "lucide-react";
+import OtpBoxes from "@/portals/patient/skins/patient/OtpBoxes";
+import { ENROLLMENT_CODE, lastFourDigits, pharmacyPhone } from "@/portals/patient/lib/enrollmentCode";
 
+/**
+ * The first enrollment code screen (Full view). The code goes to the number on file, so there is no phone-number step
+ * before it. The subheading shows only the last four digits of that number.
+ */
 export default function OTPVerification() {
   const navigate = useNavigate();
-  const patientName = usePatientStore((s) => s.patientName);
   const dispatch = useWorkflowDispatch();
-  const firstName = patientName.split(" ")[0];
+  const phone = usePatientStore((s) => s.phone);
+  const { workflowData } = usePersonaState("patient");
+  const lastFour = lastFourDigits(phone);
+  const supportPhone = pharmacyPhone(workflowData.selectedPharmacy);
 
-  const [otpInput, setOtpInput] = useState("");
   const [error, setError] = useState("");
-  const [resendCount, setResendCount] = useState(0);
   const [resendCooldown, setResendCooldown] = useState(0);
-  const [isVerifying, setIsVerifying] = useState(false);
-
-  // Mock OTP for demo
-  const correctOTP = "314589";
+  const [resetSignal, setResetSignal] = useState(0);
 
   useEffect(() => {
     if (resendCooldown > 0) {
@@ -26,134 +29,64 @@ export default function OTPVerification() {
     }
   }, [resendCooldown]);
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value.replace(/\D/g, "").slice(0, 6);
-    setOtpInput(value);
-
-    // Clear error when user starts typing
-    if (error && value) {
+  const handleSubmit = (code: string) => {
+    if (code === ENROLLMENT_CODE) {
       setError("");
-    }
-  };
-
-  const validateAndSubmit = (code: string) => {
-    if (code === correctOTP) {
-      dispatch('VERIFY_OTP', { portal: 'patient' });
+      dispatch("VERIFY_OTP", { portal: "patient" });
       navigate("/confirm-details");
     } else {
       setError("That code didn't match. Please try again or request a new one.");
-      setOtpInput("");
+      setResetSignal((n) => n + 1);
     }
   };
 
+  // Demo action only: re-shows the code prompt. It sends no event.
   const handleResendCode = () => {
-    setOtpInput("");
     setError("");
-    setResendCount(resendCount + 1);
     setResendCooldown(30);
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (otpInput.length === 6) {
-      setIsVerifying(true);
-      validateAndSubmit(otpInput);
-      setIsVerifying(false);
-    } else {
-      setError("Please enter all 6 digits.");
-    }
+    setResetSignal((n) => n + 1);
   };
 
   return (
     <div className="bg-arx-neutral-100 px-4 py-4 flex items-center justify-center">
       <div className="w-full max-w-sm">
-        {/* Heading */}
-        <h1 className="text-3xl font-bold text-arx-slate text-center mb-2">
-          Check your texts
-        </h1>
+        <button
+          onClick={() => navigate("/sms-message")}
+          aria-label="Go back"
+          className="text-arx-slate/60 hover:text-arx-slate transition-colors mb-4 -ml-1 p-1"
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </button>
 
-        {/* Subhead */}
+        <h1 className="text-3xl font-bold text-arx-slate text-center mb-2">Enter your verification code</h1>
+
         <p className="text-lg text-arx-body-copy text-center mb-8">
-          We sent a 6-digit code to your mobile.
+          {lastFour
+            ? `We sent an 8-digit verification code by text to the number ending in ${lastFour}.`
+            : "We sent an 8-digit verification code by text to the number we have on file."}
         </p>
 
-        {/* OTP Form */}
-        <form onSubmit={handleSubmit} className="mb-8">
-          {/* OTP Input */}
-          <label
-            onClick={() => setOtpInput(correctOTP)}
-            className="block text-sm font-semibold text-arx-slate text-center mb-4 cursor-pointer"
-          >
-            Enter the code
-          </label>
+        <div className="mb-6">
+          <OtpBoxes length={8} correctCode={ENROLLMENT_CODE} onSubmit={handleSubmit} resetSignal={resetSignal} />
+        </div>
 
-          <input
-            type="text"
-            inputMode="numeric"
-            maxLength={6}
-            value={otpInput}
-            onChange={handleInputChange}
-            placeholder="••••••"
-            className="w-full px-4 py-4 text-4xl font-bold text-center tracking-widest border-2 border-arx-borders rounded-lg focus:outline-none focus:border-arx-primary focus:ring-2 focus:ring-arx-primary focus:ring-opacity-20 transition-colors mb-3"
-          />
+        {error && <p className="text-xs text-arx-errors text-center mb-4 leading-relaxed">{error}</p>}
 
-          {/* Error Message */}
-          {error && (
-            <p className="text-xs text-arx-errors text-center mb-3 leading-relaxed">
-              {error}
-            </p>
-          )}
-
-          {/* Helper Text */}
-          <p className="text-xs text-arx-inactive text-center mb-6">
-            It may take a moment to arrive.
-          </p>
-
-          {/* Submit Button */}
-          <button
-            type="submit"
-            disabled={otpInput.length < 6 || isVerifying}
-            className={`w-full font-semibold py-4 px-6 rounded-lg transition-all shadow-sm relative overflow-hidden ${
-              isVerifying
-                ? "bg-arx-action text-arx-on-action cursor-not-allowed animate-pulse"
-                : otpInput.length < 6
-                ? "bg-arx-inactive text-arx-on-action cursor-not-allowed opacity-50"
-                : "bg-arx-action text-arx-on-action hover:bg-arx-action-hover"
-            }`}
-          >
-            {isVerifying ? (
-              <span className="flex items-center justify-center gap-2">
-                <span className="inline-block w-2 h-2 bg-arx-white rounded-full animate-bounce" />
-                Verifying...
-              </span>
-            ) : (
-              "Continue"
-            )}
-          </button>
-        </form>
-
-        {/* Resend Code Link */}
-        <div className="text-center border-t border-arx-borders pt-6">
-          <p className="text-xs text-arx-inactive mb-3">
-            Didn't get a code?
-          </p>
+        <div className="text-center mb-6">
           <button
             onClick={handleResendCode}
             disabled={resendCooldown > 0}
             className="text-arx-links hover:underline font-medium text-sm disabled:text-arx-inactive disabled:cursor-not-allowed transition-colors"
           >
-            {resendCooldown > 0
-              ? `Resend code in ${resendCooldown}s`
-              : "Resend code"}
+            {resendCooldown > 0 ? `Resend code in ${resendCooldown}s` : "Resend code"}
           </button>
         </div>
 
-        {/* Support */}
-        <p className="text-xs text-arx-inactive text-center mt-6">
-          Need help?{" "}
-          <button className="text-arx-links hover:underline font-medium">
-            Contact support
-          </button>
+        <p className="text-xs text-arx-inactive text-center border-t border-arx-borders pt-6">
+          Wrong number? Call us at{" "}
+          <a href={`tel:${supportPhone.replace(/[^\d+]/g, "")}`} className="text-arx-links hover:underline font-medium">
+            {supportPhone}
+          </a>
         </p>
       </div>
     </div>

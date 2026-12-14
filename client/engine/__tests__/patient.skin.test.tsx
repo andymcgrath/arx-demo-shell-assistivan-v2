@@ -17,7 +17,6 @@ import { startFlow } from "./harness";
  */
 
 const SKIN_CODES = { OTPVerification: "83145897", PaApprovedOtp: "20439761" } as const;
-const DEFAULT_CODE = "314589";
 
 let actor: ReturnType<typeof startFlow>;
 let sent: string[];
@@ -61,9 +60,9 @@ function mount(slot: "PhoneVerification" | "OTPVerification" | "PaApprovedOtp", 
 
 const path = () => screen.getByTestId("path").textContent;
 
-/** Types a code the way each skin takes it: one input for the default, one box per digit for the patient skin. */
+/** Types a code the way the screen takes it: one box per digit for the eight-digit codes, one input for the default six. */
 function enterCode(view: ViewId, code: string) {
-  if (view === "full") {
+  if (view === "full" && code.length === 6) {
     fireEvent.change(screen.getByPlaceholderText("••••••"), { target: { value: code } });
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     return;
@@ -74,8 +73,9 @@ function enterCode(view: ViewId, code: string) {
 }
 
 describe.each<ViewId>(["full", "patient"])("%s skin: enrollment code", (view) => {
-  const right = view === "full" ? DEFAULT_CODE : SKIN_CODES.OTPVerification;
-  const wrong = view === "full" ? "000000" : "00000000";
+  // The first enrollment code is eight digits in both views.
+  const right = SKIN_CODES.OTPVerification;
+  const wrong = "00000000";
 
   it("a wrong code shows the error and sends nothing", () => {
     mount("OTPVerification", view);

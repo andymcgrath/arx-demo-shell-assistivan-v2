@@ -4,9 +4,9 @@ import { useWorkflowDispatch } from "@/engine/WorkflowProvider";
 import { ShieldCheck } from "lucide-react";
 import TwoFactorShell from "./TwoFactorShell";
 import OtpBoxes from "./OtpBoxes";
+import { ENROLLMENT_CODE } from "@/portals/patient/lib/enrollmentCode";
 
-/** The code the patient view asks for. Eight digits, one box each (OtpBoxes). The default screen uses six. */
-export const ENROLLMENT_CODE = "83145897";
+export { ENROLLMENT_CODE };
 
 /**
  * Patient-view enrollment code. Same events as pages/OTPVerification.tsx (VERIFY_OTP, then Confirm Details), with
