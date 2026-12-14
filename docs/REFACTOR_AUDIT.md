@@ -326,10 +326,7 @@ The patient-view branch was 133 commits behind `main`. It was rebased onto `main
 - `DemoShell.tsx` is 885 lines, over the 600 limit.
 - About one full test run in three reports 109 of 110 test files with no failure. Two jsdom render files drop out. Repeated runs are green and the cause is not found.
 - `main`'s `CoA_HCP_Enroll` test checked a ladder the jump menu did not use. The dispatch now matches the test.
-- Found in the Skip browser sweep, all on `main`, none touched here:
-  - `OrderTracker.tsx` calls `useBridge()` after two early returns, so the page crashes ("Rendered more hooks than during the previous render") when the case flips between the retail tracker and the full one. Switching demo after a Copay, Web Copay or Coverage run reproduces it. Reset on the retail tracker should too.
-  - `RESET` merges the old fork picks with the new ones (`createWorkflowMachine.ts`). A demo with no `choices` after a demo with some on the same flow keeps the old picks. After "Denied PA Bridge", "CoAssist Copay" runs the denied path and Next stops, since its ladder knows the approved path only.
-  - `HcpSite.tsx` keeps its page in local state like the web pages fixed above. A submit sent from the shell leaves it on the product page.
+- The three bugs the Skip browser sweep found on `main` are fixed (tag `patient-view/23-main-bugs`). `OrderTracker.tsx` ran `useBridge()` after two early returns and crashed on a Reset or demo switch off the retail tracker. `RESET` merged old fork picks into a demo that picks none, so "CoAssist Copay" after "Denied PA Bridge" ran the denied path. `HcpSite.tsx` stayed on its product page when the shell sent the submit. Each has a test that fails without the fix.
 
 **Needs a browser check.** Everything above reads classes and text in jsdom, not pixels.
 - The Full and Patient toggle beside the picker, and `?view=patient`, on a few brands, including one with `fidelity: "exact"`.

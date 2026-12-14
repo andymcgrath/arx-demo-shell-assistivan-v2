@@ -29,8 +29,9 @@ export default function HcpSite({ submitEvent = "HCP_ENROLL_SUBMIT", startOver =
   const { workflowData: w } = usePersonaState("patient");
   const { data: patient } = usePatientCase();
   const [page, setPage] = useState<HcpPage>(w.enrollmentStatus === "none" ? "product" : "submitted");
+  // Undo puts the page back on the product page. A submit the shell sends moves it on to the confirmation, as the HCP's own does.
   useEffect(() => {
-    if (w.enrollmentStatus === "none") setPage((p) => (p === "submitted" ? "product" : p));
+    setPage((p) => (w.enrollmentStatus !== "none" ? "submitted" : p === "submitted" ? "product" : p));
   }, [w.enrollmentStatus]);
 
   const rootRef = useRef<HTMLDivElement>(null);

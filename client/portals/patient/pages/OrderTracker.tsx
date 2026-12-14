@@ -178,6 +178,9 @@ export default function OrderTracker() {
   const { workflowData } = usePersonaState('patient');
   const pharmacyStatus = workflowData.pharmacyStatus;
   const paStatus = workflowData.paStatus;
+  // Every hook runs before the early returns below. A case that flips between the retail tracker and this one (a Reset, a demo
+  // switch) would otherwise change the hook count and crash the page.
+  const bridge = useBridge();
 
   if (scenarioFacts(workflowData.flowType).hasCopayFork &&
       (workflowData.pricingOption === "retail" || workflowData.pricingOption === "mail_order")) {
@@ -209,7 +212,6 @@ export default function OrderTracker() {
 
   // The denied-PA Bridge places each shipment today (the case is not four days old when the patient picks the date), and it
   // ships twice. The second shipment is a new order from the commercial pharmacy.
-  const bridge = useBridge();
   const secondShipment = bridge && workflowData.dispenseLeg === 2;
   const today = daysFromToday(0);
   const steps = bridge ? buildSteps(0, pharmacyStatus, today, today) : buildSteps(0, pharmacyStatus);
