@@ -307,6 +307,7 @@ The patient-view branch was 133 commits behind `main`. It was rebased onto `main
 - **11, adherence.** Articles, refill, the re-verification placeholder (labeled, no behavior) and the BI tracker. The five fork events are rules with preconditions. `ANNOUNCE_PA_APPROVED` is an agent step that nothing reads yet.
 - **12, journey and rail.** The fork's explainers are `journey` metadata on the Standard definition, read by a `StepExplainer` skin slot. The rail asks for the intake and the steps after delivery, and Next waits for a patient step that comes before a back-office step.
 - **13, 2FA and fixes.** The skin's two-factor screens are the fork's, tokenized. The patient view asks for a typed phone number, not the last four digits on file, because the client drives it alone. Of the fork's fixes, only `forceNav` reproduced on `main` (the phone stayed frozen when the shell fired a step), and it is ported. Back as RESET plus replay and the phase jump do not reproduce, and tests guard them.
+- **18 to 20, Skip.** On a patient step the rail's Next becomes Skip. Next still fires the back-office step. Skip sends the patient's steps in that stage, as real machine events with the ladder's sample payloads, each checked with `can()` first. A refused event stops it and the rail says which. The phone follows through `forceNav`. In two scenarios Skip has nothing to send, because Next calls a step the patient's when it is the agent's or the provider's: `coa-dtp-pa-denied-cash-offer` (`APPROVE_PA` comes first) and `iassist-buy-and-bill-pap` (`APPROVE_PAP` has no row).
 
 **The fork's `navigate(-1)` bug does not apply to `main`.** The fork's `EnrollmentShell.tsx` and `Admin.tsx` call the browser's history. On `main`, `EnrollmentShell` uses `usePatientBack`, which undoes the last step and only then steps the portal's own history, and that history never leaves its first entry (`portalRouter.test.ts`). There is no `Admin.tsx`, and `/admin` does not ship in client builds.
 
@@ -333,6 +334,7 @@ The patient-view branch was 133 commits behind `main`. It was rebased onto `main
 - Next, Back and jump end to end for Standard, including the phone following a Trigger panel step (`forceNav`).
 - The first-dose guide sample, and a brand that sets an education video.
 - Every demo of the other nine scenarios through the rail. The matrix proves the patient portal is the only tab, not that each demo plays.
+- Skip in each workflow: the phone shows the right screen after it, after Back, and after Reset. Only Standard was seen in a browser. The two scenarios above, where Skip is off and says why, were not.
 
 ## Short answers
 
