@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "@/lib/portalRouter";
-import { useWorkflowDispatch } from "@/engine/WorkflowProvider";
+import { useWorkflowDispatch, usePersonaState } from "@/engine/WorkflowProvider";
+import { usePatientStore } from "@/store/patientStore";
 import { ShieldCheck } from "lucide-react";
 import TwoFactorShell from "./TwoFactorShell";
 import OtpBoxes from "./OtpBoxes";
-import { ENROLLMENT_CODE } from "@/portals/patient/lib/enrollmentCode";
+import { ENROLLMENT_CODE, lastFourDigits, pharmacyPhone } from "@/portals/patient/lib/enrollmentCode";
 
 export { ENROLLMENT_CODE };
 
@@ -15,6 +16,10 @@ export { ENROLLMENT_CODE };
 export default function OTPVerification() {
   const navigate = useNavigate();
   const dispatch = useWorkflowDispatch();
+  const phone = usePatientStore((s) => s.phone);
+  const { workflowData } = usePersonaState("patient");
+  const lastFour = lastFourDigits(phone);
+  const supportPhone = pharmacyPhone(workflowData.selectedPharmacy);
 
   const [error, setError] = useState("");
   const [resendCooldown, setResendCooldown] = useState(0);
@@ -48,7 +53,11 @@ export default function OTPVerification() {
     <TwoFactorShell
       icon={<ShieldCheck className="w-5 h-5" aria-hidden="true" />}
       title="Enter your verification code"
-      description="Please enter the 8-digit verification code provided to you by text message."
+      description={
+        lastFour
+          ? `We sent an 8-digit verification code by text to the number ending in ${lastFour}.`
+          : "We sent an 8-digit verification code by text to the number we have on file."
+      }
       backTo="/sms-message"
     >
       <div className="max-w-sm mx-auto">
@@ -67,6 +76,13 @@ export default function OTPVerification() {
             {resendCooldown > 0 ? `Resend code in ${resendCooldown}s` : "Resend code"}
           </button>
         </div>
+
+        <p className="text-xs text-arx-inactive text-center mt-6">
+          Wrong number? Call us at{" "}
+          <a href={`tel:${supportPhone.replace(/[^\d+]/g, "")}`} className="text-arx-links hover:underline font-medium">
+            {supportPhone}
+          </a>
+        </p>
       </div>
     </TwoFactorShell>
   );

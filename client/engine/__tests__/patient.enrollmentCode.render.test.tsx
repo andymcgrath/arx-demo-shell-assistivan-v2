@@ -42,8 +42,7 @@ function mount(view: ViewId) {
   );
 }
 
-// The patient view joins this list in step 5.
-describe.each<ViewId>(["full"])("%s view: enrollment code screen", (view) => {
+describe.each<ViewId>(["full", "patient"])("%s view: enrollment code screen", (view) => {
   it("shows the last four digits from the patient store and never the full number", () => {
     const { container } = mount(view);
     expect(screen.getByText(/by text to the number ending in 0123\./)).toBeTruthy();
