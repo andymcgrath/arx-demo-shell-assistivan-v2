@@ -44,15 +44,15 @@ const sharedOf = (flow: string) => Object.keys(SHARED_MARKER[flow] ?? {});
 const journeyFlows = WORKFLOW_DEFINITIONS.flatMap((d) => Object.keys(d.scenarios).map((flow) => ({ def: d, flow: flow as any as FlowType }))).filter((f) => journeyFor(f.flow));
 
 const demos = (() => {
-  const seen = new Map<string, { flow: string; choices: Record<string, string>; ids: string[] }>();
+  const seen = new Map<string, { flow: string; choices: Record<string, string>; recipe?: any; ids: string[] }>();
   const root = path.resolve(__dirname, "../../../brands");
   for (const slug of fs.readdirSync(root)) {
     const file = path.join(root, slug, "brand.json");
     if (!fs.existsSync(file)) continue;
     for (const d of JSON.parse(fs.readFileSync(file, "utf8")).demos ?? []) {
       if (!journeyFlows.some((f) => f.flow === d.flow)) continue;
-      const key = `${d.flow}|${JSON.stringify(Object.entries(d.choices ?? {}).sort())}`;
-      const hit = seen.get(key) ?? { flow: d.flow, choices: d.choices ?? {}, ids: [] as string[] };
+      const key = `${d.flow}|${JSON.stringify(Object.entries(d.choices ?? {}).sort())}|${JSON.stringify(d.recipe ?? null)}`;
+      const hit = seen.get(key) ?? { flow: d.flow, choices: d.choices ?? {}, recipe: d.recipe, ids: [] as string[] };
       hit.ids.push(`${slug}/${d.id}`);
       seen.set(key, hit);
     }
@@ -108,9 +108,9 @@ describe("rail test: every journey is honest", () => {
   }
 
   for (const demo of demos) {
-    it(`brand demo ${demo.flow} ${JSON.stringify(demo.choices)} (${demo.ids.length} brands): the rail stays honest`, () => {
+    it(`brand demo ${demo.flow} ${JSON.stringify(demo.choices)}${demo.recipe ? " with its own recipe" : ""} (${demo.ids.length} brands): the rail stays honest`, () => {
       withFrozenClock(() => {
-        const run = walkRail(demo.flow as any, { choices: demo.choices });
+        const run = walkRail(demo.flow as any, { choices: demo.choices, recipe: demo.recipe });
         expect(railProblems(run, { shared: sharedOf(demo.flow) })).toEqual([]);
       });
     });

@@ -24,7 +24,7 @@ export const PROGRESS_NAMES = [
   "enrollment", "sms", "otp", "consent", "bi", "pa", "appeal", "paApprovedSms", "paApprovedOtp", "pricing", "cashOffer",
   "cashOfferSms", "cashOfferSmsVerified", "paymentVerified", "shipDate", "selectedPharmacy", "pharmacyAssigned", "dispatch",
   "pharmacy", "providerNotified", "providerSmsSent", "providerSmsVerified", "pap", "papSms", "papSmsVerified", "papOtp",
-  "income", "papTransfer", "copayEnrolled", "copayClaims", "medbv", "infusionDate", "announced", "intake", "afterDelivery",
+  "income", "papTransfer", "copayEnrolled", "copayClaims", "medbv", "infusionDate", "announced", "intake", "afterDelivery", "bridge", "secondLeg",
 ] as const;
 
 /**
@@ -42,7 +42,8 @@ export function progress(d: WorkflowData): number[] {
     flag(d.consentStatus === "confirmed"),
     rank(["none", "running", "complete"], d.biStatus === "submitted" ? "running" : d.biStatus),
     rank(["none", "submitted", "decided"], d.paStatus === "approved" || d.paStatus === "denied" ? "decided" : d.paStatus),
-    rank(["none", "initiated", "approved"], d.appealStatus),
+    // A denied appeal is decided too, so it counts as far on as an approved one.
+    rank(["none", "initiated", "approved"], d.appealStatus === "denied" ? "approved" : d.appealStatus),
     flag(d.paApprovedSmsVerified),
     flag(d.paApprovedOtpVerified),
     flag(d.pricingOption),
@@ -73,6 +74,9 @@ export function progress(d: WorkflowData): number[] {
     [d.additionalMedicationsReviewed, d.allergiesReviewed, d.pharmacistConsultAnswered].filter(Boolean).length,
     // The four steps after delivery.
     [d.firstDoseEducationViewed, d.articlesViewed, d.refillRequested, d.reVerificationAcknowledged].filter(Boolean).length,
+    // The Bridge text (sent, then verified), and the second shipment from the commercial pharmacy.
+    rank(["none", "sent", "active"], d.bridgeStatus ?? "none"),
+    flag(d.dispenseLeg === 2),
   ];
 }
 

@@ -13,7 +13,7 @@ import { hasCapture } from "@/workflows/coassist/modules/enrollment";
 import { definitionFor } from "@/workflows/definitions";
 import { scenarioHasModule } from "@/workflows/scenarios";
 import { buyAndBillStageEvents, BUY_AND_BILL_STAGE_LABELS, freeDrugStageEvents, FREE_DRUG_STAGE_LABELS, isBuyAndBillScenario, isFreeDrugScenario } from "./buyAndBillLadders";
-import { COA_LABELS, coassistStageEvents, HCP_ENROLL_LABELS, WEB_LABELS, type CoassistLadderFlow, type LadderEvent } from "./coassistLadders";
+import { bridgeLabels, COA_LABELS, coassistStageEvents, isBridgeDenial, HCP_ENROLL_LABELS, WEB_LABELS, type CoassistLadderFlow, type LadderEvent } from "./coassistLadders";
 import { FAX_PAP_LABELS, faxStageEvents, STANDARD_LABELS } from "./faxLadders";
 import { IASSIST_LABELS, IASSIST_PAP_LABELS, iassistStageEvents, type IassistLadderFlow } from "./iassistLadders";
 import { isTransferScenario, transferStageEvents, TRANSFER_STAGE_LABELS } from "./transferLadders";
@@ -48,6 +48,7 @@ export function stageList(flowType: FlowType, choices: Choices): JumpStage[] {
   if (bi.stagesBefore || scenarioHasModule(flowType, "pap_transfer") || facts.isCoverageScenario) {
     return forkStageList(bi, { choices: choices ?? {} }).map(({ stage, label }) => ({ stage, label }));
   }
+  if (isBridgeDenial(flowType as CoassistLadderFlow, choices ?? {})) return numbered(bridgeLabels(choices));
   if (facts.isWebSource) return numbered(WEB_LABELS);
   return numbered(facts.isCoassistSource ? COA_LABELS : STANDARD_LABELS);
 }

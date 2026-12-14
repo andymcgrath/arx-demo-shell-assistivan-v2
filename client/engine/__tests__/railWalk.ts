@@ -7,6 +7,7 @@ import { backLimit, countsAlongLadder, doneCount, fullLadder, replayLadder } fro
 import { defaultPayload } from "@/shell/triggerPayloads";
 import { definitionFor, journeyFor } from "@/workflows/definitions";
 import { stageMapFor } from "@/workflows/stageMaps";
+import { setRecipeOverride, type DemoRecipe } from "@/engine/workflow/recipeOverride";
 import { SimulatedClock, ctx, startFlow } from "./harness";
 
 /**
@@ -52,8 +53,10 @@ const earlyOf = (journey: JourneyPhase[], d: WorkflowData, at: number) =>
 
 export function walkRail(
   flowType: FlowType,
-  options: { choices?: Record<string, string>; stopWhen?: (d: WorkflowData) => boolean; checkBack?: boolean; tail?: { after: (d: WorkflowData) => boolean; events: { type: string; [k: string]: unknown }[] } } = {},
+  options: { choices?: Record<string, string>; recipe?: DemoRecipe; stopWhen?: (d: WorkflowData) => boolean; checkBack?: boolean; tail?: { after: (d: WorkflowData) => boolean; events: { type: string; [k: string]: unknown }[] } } = {},
 ): RailRun {
+  // A demo can run its own blocks on the scenario (BrandDemo.recipe). It is set for the walk and cleared at the end.
+  setRecipeOverride(flowType, options.recipe);
   const def = definitionFor(flowType)!;
   const journey = journeyFor(flowType)!;
   const clock = new SimulatedClock();
@@ -84,9 +87,21 @@ export function walkRail(
       backs.push({ from: steps[at]?.id ?? "end", landed: steps[landedAt]?.id ?? "end", wanted: steps[at - 1]?.id ?? "start" });
     }
   };
+  /**
+   * Time passes after a press, the way it does while the presenter talks. A system step (the appeal filing, the Bridge text, the
+   * second shipment) fires on its own timer, and each one that changes the case is its own "Wait" on the rail.
+   */
+  const settle = () => {
+    for (let t = 0; t < 20; t++) {
+      const before = JSON.stringify(data());
+      clock.increment(250);
+      if (JSON.stringify(data()) !== before) record("Wait");
+    }
+  };
   const finish = (stuck?: string): RailRun => {
     const out = { steps: steps.map(({ id, label }) => ({ id, label })), start, presses, stuck, backs, data: data() };
     actor.stop();
+    setRecipeOverride(flowType, undefined);
     return out;
   };
 
@@ -110,6 +125,7 @@ export function walkRail(
         actor.send({ type: "LEAVE_STAGE", portal: "crm", stage: row.stage } as any);
       }
       record(`Next: ${row.event}`);
+      settle();
       continue;
     }
     if (next.kind === "wait") {
@@ -134,6 +150,7 @@ export function walkRail(
       actor.send(e as any);
     }
     record(`Skip: ${next.skip.events.map((e) => e.type).join("+")}`);
+    settle();
   }
   return finish("did not finish");
 }

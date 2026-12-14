@@ -133,6 +133,64 @@ function deniedToCashOffer(flowType: CoassistLadderFlow, choices: Record<string,
   return !!recipe?.modules.some((m) => m.id === "cash_offer" && m.props?.variant === "pa_denied");
 }
 
+/**
+ * The Bridge demo: the `pa` fork picks `denied` and the recipe's `cash_offer` block is the Bridge variant. A denied PA starts the
+ * appeal and the free Bridge supply, and an approved appeal starts a second shipment from the commercial pharmacy.
+ */
+export function isBridgeDenial(flowType: CoassistLadderFlow, choices: Record<string, string>): boolean {
+  if (choices.pa !== "denied") return false;
+  const scenario = definitionFor(flowType)?.scenarios[flowType];
+  const recipe = scenario && withRecipeOverride(scenario).recipe;
+  return !!recipe?.modules.some((m) => m.id === "cash_offer" && m.props?.variant === "bridge");
+}
+
+/** The Bridge demo's rungs. The appeal's decision follows the `appeal` fork, so a denied appeal ends the list at stage 10. */
+export function bridgeLabels(choices: Record<string, string> | undefined): string[] {
+  const first = [
+    "Referral Received",
+    "Patient Enrolled",
+    "Benefits Investigation",
+    "Prior Authorization Denied",
+    "Bridge Started",
+    "Delivery Address & Date Set",
+    "Rx Processing",
+    "Rx Shipped",
+    "Bridge Delivered",
+    "Appeal Decided",
+  ];
+  return choices?.appeal === "denied" ? first : [...first, "Second Shipment Started", "Second Shipment Address & Date Set", "Second Shipment Processing", "Second Shipment Shipped", "Second Shipment Delivered"];
+}
+
+const BRIDGE_LEG: LadderEvent[][] = [
+  [ev("PATIENT_SETS_ADDRESS", "patient"), ev("PATIENT_SELECTS_SHIP_DATE", "patient")],
+  [ev("FILL_RX", "crm")],
+  [ev("READY_RX", "field"), ev("SHIP_RX", "crm")],
+  [ev("DELIVER_RX", "crm")],
+];
+
+/** Every event to land a RESET actor on `stage` of the Bridge demo. */
+function bridgeStageEvents(stage: number, choices: Record<string, string>): LadderEvent[] {
+  const rungs: LadderEvent[][] = [
+    [],
+    IDENTITY,
+    [],
+    // The Bridge demo's PA is by form: the prescriber opens the emailed link, verifies, and submits. The submission starts the PA.
+    [
+      ev("COMPLETE_BI", "crm"),
+      ev("OPEN_PA_FORM_LINK", "provider"),
+      ev("VERIFY_PRESCRIBER", "provider", { npi: "1234567890", pin: "4321" }),
+      ev("SUBMIT_PA_FORM", "provider"),
+      ev("DENY_PA", "provider"),
+    ],
+    // The denial starts the appeal and the Bridge text on timers. The patient verifies the text and takes the $0 copay.
+    [ev("INITIATE_APPEAL", "crm"), ev("SEND_BRIDGE", "crm"), ev("VERIFY_BRIDGE_SMS", "patient"), ev("SELECT_SELF_PAY", "patient")],
+    ...BRIDGE_LEG,
+    [ev(choices.appeal === "denied" ? "DENY_APPEAL" : "APPROVE_APPEAL", "crm")],
+    ...(choices.appeal === "denied" ? [] : [[ev("START_SECOND_LEG", "crm")], ...BRIDGE_LEG]),
+  ];
+  return rungs.slice(0, stage).flat();
+}
+
 export function coassistStageEvents(
   flowType: CoassistLadderFlow,
   stage: number,
@@ -145,6 +203,8 @@ export function coassistStageEvents(
   // A scenario with its own rungs after the `bi` fork reads them from the fork.
   const biFork = biForkFor(flowType, choices);
   if (biFork.stagesBefore) return forkStageEvents(biFork, { choices }, stage);
+
+  if (isBridgeDenial(flowType, choices)) return bridgeStageEvents(stage, choices);
 
   const out: LadderEvent[] = [];
   const upTo = (n: number) => stage >= n;
