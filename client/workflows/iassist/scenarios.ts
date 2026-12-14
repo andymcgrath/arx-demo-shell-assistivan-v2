@@ -1,6 +1,7 @@
 import type { FlowType, Pharmacy } from "@/engine/types";
 import type { ScenarioDefinition } from "@/engine/workflow/types";
 import { TRANSFER_PHARMACY } from "../shared/assignment";
+import { IA_PA_APPROVED_JOURNEY } from "./journey";
 import { IA_BUY_AND_BILL_PAP_RECIPE, IA_BUY_AND_BILL_RECIPE, IA_MEDICAL_TRANSFER_RECIPE, IA_PA_APPROVED_RECIPE, IA_PA_DENIED_APPEAL_RECIPE } from "./recipes";
 
 /**
@@ -28,6 +29,7 @@ export const IA_PA_APPROVED: ScenarioDefinition<IassistContent> = {
   intake: "erx",
   choices: { bi: "pharmacy_covered", pa: "approved" },
   recipe: IA_PA_APPROVED_RECIPE,
+  journey: IA_PA_APPROVED_JOURNEY,
   content: { retail: RETAIL, mailOrder: MAIL_ORDER, selfPay: SELF_PAY, transferPharmacy: TRANSFER_PHARMACY },
 };
 

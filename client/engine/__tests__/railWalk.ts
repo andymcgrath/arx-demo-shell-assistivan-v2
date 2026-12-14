@@ -18,8 +18,10 @@ import { SimulatedClock, ctx, startFlow } from "./harness";
 export interface RailPress {
   /** "Next: EVENT", "Skip: A+B", or "Wait". */
   press: string;
-  /** Flat index of the current step after the press. The step count when every step is done. */
+  /** Flat index of the current step after the press, among the steps that apply then. The step count when every step is done. */
   at: number;
+  /** How many steps the highlight moved, counted among the steps that apply after the press (a step may join the rail at a pick). */
+  delta: number;
   /** The current step's id, or "end" when every step is done. */
   stepId: string;
   /** Flat indexes of steps judged done out of order (a step after the current one that is done). */
@@ -68,9 +70,15 @@ export function walkRail(
   const backs: RailRun["backs"] = [];
   const steps = stepsFor(journey, data());
   const start = indexOf(journey, data());
+  let prevId = steps[start]?.id ?? "end";
   const record = (press: string) => {
+    const list = stepsFor(journey, data());
     const at = indexOf(journey, data());
-    presses.push({ press, at, stepId: steps[at]?.id ?? "end", early: earlyOf(journey, data(), at) });
+    const was = list.findIndex((s) => s.id === prevId);
+    const delta = prevId === "end" ? 0 : was === -1 ? -99 : at - was;
+    const stepId = list[at]?.id ?? "end";
+    presses.push({ press, at, delta, stepId, early: earlyOf(journey, data(), at) });
+    prevId = stepId;
     if (options.checkBack !== false && at > start) {
       // Back replays the ladder on a fresh case and stops one step behind. It must land on the step before this one.
       const here = data();
@@ -84,7 +92,8 @@ export function walkRail(
       const landedAt = indexOf(journey, ctx(again).workflowData);
       fresh.stop();
       again.stop();
-      backs.push({ from: steps[at]?.id ?? "end", landed: steps[landedAt]?.id ?? "end", wanted: steps[at - 1]?.id ?? "start" });
+      const replayed = stepsFor(journey, ctx(again).workflowData);
+      backs.push({ from: list[at]?.id ?? "end", landed: replayed[landedAt]?.id ?? "end", wanted: list[at - 1]?.id ?? "start" });
     }
   };
   /**
@@ -170,7 +179,7 @@ export function railProblems(run: RailRun, opts: { holdsAt?: string; shared?: st
   const gap = (from: number, to: number) => run.steps.slice(from + 1, to).filter((s) => shared.has(s.id)).length;
   let at = run.start;
   for (const p of run.presses) {
-    const delta = p.at - at - gap(at, p.at);
+    const delta = p.delta - gap(at, p.at);
     // A denial ends the story on the step it decides: the scenario's own closing event holds the highlight there.
     const holds = delta === 0 && p.press.startsWith("Event:") && p.stepId === opts.holdsAt;
     if (delta !== 1 && !holds) out.push(`"${p.press}" moved the highlight from ${name(at)} to ${p.stepId} (${delta} steps, wanted 1)`);
