@@ -48,7 +48,7 @@ export const COA_LABELS = [
 ];
 
 /** The HCP enrollment list: nothing is sent at stage 1, the case ends at the patient's consent. */
-export const HCP_ENROLL_LABELS = ["Ready", "HCP Enrolls Patient", "Patient Verifies Phone", "One-Time Code Verified", "Consent Confirmed"];
+export const HCP_ENROLL_LABELS = ["Ready", "HCP Enrolls Patient", "Patient Taps the Text", "One-Time Code Verified", "Consent Confirmed"];
 
 /** The web scenario's list (Copay): stage 3 sends nothing, and BI is back at stage 4 when the Gateway opens. */
 export const WEB_LABELS = [
@@ -111,8 +111,7 @@ function webStageEvents(stage: number): LadderEvent[] {
 }
 
 /**
- * The HCP enrollment rungs. 2 is the HCP's submit (the patient is texted), 3 the patient opens the link and verifies the
- * phone, 4 the one-time code, 5 consent. The case ends there.
+ * The HCP enrollment rungs. 2 is the HCP's submit (the patient is texted), 3 the patient taps the text, 4 the one-time code, 5 consent. The case ends there.
  */
 function hcpStageEvents(stage: number): LadderEvent[] {
   const out: LadderEvent[] = [];

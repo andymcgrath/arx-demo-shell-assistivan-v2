@@ -29,7 +29,7 @@ export const STANDARD_JOURNEY: JourneyPhase[] = [
         id: "consent",
         label: "Consent",
         done: (d) => d.consentStatus === "confirmed",
-        explainer: "The patient verifies their identity by text (phone number and one-time code), reviews and signs consent, and confirms insurance details. These are the patient's own taps on the phone.",
+        explainer: "The patient verifies their identity by text (taps the message, then enters a one-time code), reviews and signs consent, and confirms insurance details. These are the patient's own taps on the phone.",
       },
       { id: "enrolled", label: "Patient enrolled", done: (d) => d.consentStatus === "confirmed", explainer: "Consent is what enrolls the patient. This completes the moment consent is confirmed, with no separate action." },
     ],
