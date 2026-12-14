@@ -9,6 +9,7 @@ import { definitionFor } from "@/workflows/definitions";
 import { ctx, startFlow } from "@/engine/__tests__/harness";
 import { useTriggerRows } from "@/shell/useTriggerRows";
 import PhaseNav from "@/shell/PhaseNav";
+import StepExplainer from "@/shell/StepExplainer";
 import { useDemoStore } from "@/store/demoStore";
 import { stageList } from "@/shell/stageJump";
 
@@ -114,6 +115,43 @@ describe("phase rail", () => {
       vi.advanceTimersByTime(3000);
     });
     expect(data().biStatus).toBe("complete");
+  });
+
+  it("stops on the PA decision: the first Next sends only the submission, the second sends the decision", () => {
+    render(
+      <WorkflowProvider>
+        <PhaseNav />
+        <StepExplainer />
+      </WorkflowProvider>,
+    );
+    const panel = () => screen.getByRole("complementary", { name: "Behind the scenes" });
+    const currentStep = () => panel().querySelector('[aria-current="step"]')?.textContent ?? "";
+    for (const event of ["REFERRAL_RECEIVED", "INVITE", "VERIFY_SMS", "VERIFY_OTP", "CONFIRM_CONSENT"]) act(() => void actor.send({ type: event, portal: "crm" } as any));
+    fireEvent.click(next());
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+    expect(data().biStatus).toBe("complete");
+    expect(currentStep()).toContain("Prior authorization check");
+    const route = derivePatientRoute({ workflowData: data() } as any);
+
+    // First Next: the provider's submission only. The decision is not sent, and the highlight moves to PA decision.
+    fireEvent.click(next());
+    expect(data().paStatus).toBe("submitted");
+    expect(currentStep()).toContain("PA decision");
+    expect(currentStep()).toContain("A denial stops the Standard scenario here");
+    // The phone does not change.
+    expect(derivePatientRoute({ workflowData: data() } as any)).toBe(route);
+
+    // Second Next: the agent opens the PA stage and the machine decides after its delay.
+    fireEvent.click(next());
+    expect(data().paStatus).toBe("submitted");
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+    expect(data().paStatus).toBe("approved");
+    expect(panel().textContent).toContain("Triage");
+    expect(currentStep()).toContain("PA approval announced");
   });
 
   it("a phase icon jumps the case there, and Back goes one step back", () => {
