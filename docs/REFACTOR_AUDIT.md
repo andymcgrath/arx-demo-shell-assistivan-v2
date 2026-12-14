@@ -229,13 +229,12 @@ The patient view now has its own two-factor screens and a tap cue on the text-me
 **What was ported** (`portals/patient/skins/patient/`, slots in `shell/skin.ts`, routes in `portals/patient/index.tsx` render the slot):
 
 - `TwoFactorShell` and `OtpBoxes` (boxed code with the SMS-autofill bubble), used by patient-skin `OTPVerification` and `PaApprovedOtp`.
-- Patient-skin `PhoneVerification` in the same frame.
 - Patient-skin `SMSMessage` and `PaApprovedSms`: the reference pages plus a pulsing dot beside the link and a "Tap the link above to continue" hint.
 
 **Logic differences found in the fork's pages, and what was decided:**
 
-- **Code length.** The patient view takes 8 digits (`83145897` enrollment, `20439761` PA re-check), as the fork does. The default screens still take 6 (`314589`). The two views differ here on purpose. A change to the code in one skin will not change the other.
-- **Phone check.** The fork's screen takes any 10-digit number. The patient skin keeps the reference's check (last four digits of the scenario patient's phone), in the fork's frame.
+- **Code length.** The first enrollment code takes 8 digits (`83145897`) in both views. The PA re-check takes 8 in the patient view (`20439761`) and 6 in the default (`314589`). A change to the code in one skin will not change the other.
+- **Phone check.** Removed (see "No phone-number step" below).
 - **`PapUpdateSms` and `PapUpdateOtp`.** Left alone: they differ from the fork by 3 and 6 lines.
 - **Other text-message screens.** `CashOfferSms`, `ProviderTransferSms`, `PapTransferSms`, and `PapUpdateSms` also ask the patient to tap a link and have no cue. The fork never had them. Left alone, open for a decision.
 
@@ -706,3 +705,8 @@ Options, simplest first:
 - Is the Electron build used?
 - Does Netlify site protection (password or SSO) already cover client URLs?
 - Which clients need workflows or screens that others should not see? That sets the `enabledFlows` defaults.
+
+## No phone-number step
+
+- **What changed.** The first enrollment code goes to the number on file. The phone-number screen, its route, its skin slot and its catalog entries are gone in both views. The text-message tap sends `VERIFY_SMS` (now "patient tapped the text") and opens the code screen. The code screen shows the last four digits from the patient store, eight boxes, Resend code (a demo action, no event) and "Wrong number? Call us at <number>". The number is the assigned pharmacy's phone, else `DEFAULT_PHARMACY_PHONE` (`portals/patient/lib/enrollmentCode.ts`). The brand's `support.phone` is not used. Tags `refactor/77` to `refactor/80`.
+- **Needs a browser check.** In each workflow, the text-message tap lands on the code screen in the Full view and the Patient view, and Back from the code screen returns to the text. The support number shows 866-930-4146 at enrollment, and the assigned pharmacy's number in the three APA scenarios. The PrES attestation page and the provider PRES flow still bundle `VERIFY_SMS` and `VERIFY_OTP`, and `PesConsent` keeps its cell phone form field. Neither was changed.
