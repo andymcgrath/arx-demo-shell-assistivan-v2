@@ -241,3 +241,91 @@ describe("Skip edge cases", () => {
     expect(result.current.skipNote).toBe("");
   });
 });
+
+describe("the PA stop: Back, Skip, Reset and Next edges", () => {
+  const mountWithPanel = () =>
+    render(
+      <WorkflowProvider>
+        <PhaseNav />
+        <StepExplainer />
+      </WorkflowProvider>,
+    );
+  const currentStep = () => screen.getByRole("complementary", { name: "Behind the scenes" }).querySelector('[aria-current="step"]')?.textContent ?? "";
+  const consented = () => {
+    for (const event of ["REFERRAL_RECEIVED", "INVITE", "VERIFY_SMS", "VERIFY_OTP", "CONFIRM_CONSENT"]) act(() => void actor.send({ type: event, portal: "crm" } as any));
+  };
+  /** Consented, BI complete, PA submitted, decision not yet sent. */
+  const submitted = () => {
+    consented();
+    fireEvent.click(next());
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+    fireEvent.click(next());
+    expect(data().paStatus).toBe("submitted");
+  };
+
+  it("Back from the PA decision returns to the PA check by replaying real events", () => {
+    mountWithPanel();
+    submitted();
+    expect(currentStep()).toContain("PA decision");
+    fireEvent.click(back());
+    expect(data().biStatus).toBe("complete");
+    expect(data().paStatus).toBe("none");
+    expect(currentStep()).toContain("Prior authorization check");
+    // The same Next goes forward again.
+    fireEvent.click(next());
+    expect(data().paStatus).toBe("submitted");
+    expect(currentStep()).toContain("PA decision");
+  });
+
+  it("a Skip sent while the PA is submitted is refused and cannot run ahead of the decision", () => {
+    const { result } = renderHook(() => useTriggerRows(), { wrapper: WorkflowProvider });
+    consented();
+    act(() => void actor.send({ type: "VIEW_STAGE", portal: "crm", stage: "BI" } as any));
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+    act(() => void actor.send({ type: "SUBMIT_PA", portal: "provider" } as any));
+    expect(result.current.data.paStatus).toBe("submitted");
+    const before = JSON.stringify(result.current.data);
+    // The triage intake needs an approved PA, so the workflow refuses it and the case stays where it is.
+    act(() => result.current.skip({ events: [{ type: "SUBMIT_ADDITIONAL_MEDICATIONS", portal: "patient", medications: [] }] }));
+    expect(JSON.stringify(result.current.data)).toBe(before);
+    expect(result.current.skipNote).toMatch(/refused SUBMIT_ADDITIONAL_MEDICATIONS/);
+  });
+
+  it("the rail offers Next, not Skip, between the submission and the decision", () => {
+    mountWithPanel();
+    submitted();
+    expect(screen.queryByRole("button", { name: /^Skip/ })).toBeNull();
+    expect(next().disabled).toBe(false);
+  });
+
+  it("Reset while the PA is submitted clears it and puts the rail back at the start", () => {
+    mountWithPanel();
+    submitted();
+    act(() => {
+      useDemoStore.getState().resetDemo();
+      useActorStore.getState().actor.send({ type: "RESET" } as any);
+    });
+    expect(data().paStatus).toBe("none");
+    expect(data().biStatus).toBe("none");
+    expect(currentStep()).toContain("Prescription");
+  });
+
+  it("Next while BI is not complete does not send SUBMIT_PA", () => {
+    mountWithPanel();
+    consented();
+    expect(data().biStatus).toBe("running");
+    expect(useActorStore.getState().actor.getSnapshot().can({ type: "SUBMIT_PA", portal: "provider" } as any)).toBe(false);
+    fireEvent.click(next());
+    // The click opened the BI stage. It did not submit the PA.
+    expect(data().paStatus).toBe("none");
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+    expect(data().biStatus).toBe("complete");
+    expect(data().paStatus).toBe("none");
+  });
+});
