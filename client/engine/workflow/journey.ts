@@ -17,8 +17,16 @@ export interface JourneyView {
   phaseIndex: number;
 }
 
+/** The steps that apply to this case, phase by phase. A step with a `when` that does not hold is left out, and so is a phase with no step left. */
+export function applicablePhases(journey: JourneyPhase[], data: WorkflowData): JourneyPhase[] {
+  return journey
+    .map((phase) => ({ ...phase, steps: phase.steps.filter((step) => !step.when || step.when(data)) }))
+    .filter((phase) => phase.steps.length > 0);
+}
+
 /** Each step's status for this data. The first step not done, across all phases, is current. The steps after it are pending. */
-export function journeyAt(journey: JourneyPhase[], data: WorkflowData): JourneyView {
+export function journeyAt(full: JourneyPhase[], data: WorkflowData): JourneyView {
+  const journey = applicablePhases(full, data);
   let open = false;
   let phaseIndex = -1;
   const phases = journey.map((phase, p) => ({

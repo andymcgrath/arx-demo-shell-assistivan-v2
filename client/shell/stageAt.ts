@@ -31,7 +31,7 @@ export const PROGRESS_NAMES = [
  * Counters a case can finish without. The ladder pays for the order and picks an infusion date, but a story that ends at
  * the claim, the transfer, or a date-less pick has not left anything undone. Finishing ignores them.
  */
-const OPTIONAL_AT_END = new Set<string>(["cashOffer", "paymentVerified", "infusionDate", "papOtp", "shipDate", "pricing"]);
+const OPTIONAL_AT_END = new Set<string>(["cashOffer", "paymentVerified", "infusionDate", "papOtp", "pricing"]);
 
 /** How far along a case is, as counters that only go up. Optional extras (the welcome card, a provider's extra form) are left out. */
 export function progress(d: WorkflowData): number[] {

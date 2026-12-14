@@ -67,6 +67,13 @@ export interface Scenario {
   ignored?: number[];
 }
 
+/** Fork picks a scenario's own steps imply, which a demo in a brand file would pass as its choices. */
+export const DEMO_CHOICES: Record<string, Record<string, string>> = {
+  "coa-dtp-pa-denied-cash-offer": { pa: "denied" },
+  "coa-coverage-2-medical-covered-provider-transfer": { bi: "medical_covered" },
+  "coa-coverage-3-no-coverage-cash-pay": { bi: "no_coverage" },
+};
+
 export const SCENARIOS: Scenario[] = [
   // ── Standard (fax) and PAP. BI starts when the patient consents, so no RUN_BI step. ──
   {

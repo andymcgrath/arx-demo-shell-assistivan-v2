@@ -6,7 +6,7 @@ import { jumpEvents } from "@/shell/stageJump";
 import { defaultPayload } from "@/shell/triggerPayloads";
 import { definitionFor } from "@/workflows/definitions";
 import { stageMapFor } from "@/workflows/stageMaps";
-import { END_STATES, SCENARIOS, type Scenario } from "./scenarios";
+import { DEMO_CHOICES, END_STATES, SCENARIOS, type Scenario } from "./scenarios";
 import type { WorkflowData } from "@/engine/types";
 import { SimulatedClock, ctx, startFlow, withFrozenClock } from "./harness";
 
@@ -17,11 +17,6 @@ import { SimulatedClock, ctx, startFlow, withFrozenClock } from "./harness";
  * still reaches its named end state. A scenario where a patient step has no safe Skip is listed in NO_SAFE_SKIP with the reason.
  */
 
-const DEMO_CHOICES: Record<string, Record<string, string>> = {
-  "coa-dtp-pa-denied-cash-offer": { pa: "denied" },
-  "coa-coverage-2-medical-covered-provider-transfer": { bi: "medical_covered" },
-  "coa-coverage-3-no-coverage-cash-pay": { bi: "no_coverage" },
-};
 
 /** Golden paths the Skip walk cannot finish, with the reason. An entry that now passes fails the test, so the list only shrinks. */
 const NO_SAFE_SKIP: Record<string, { reason: string; holds?: string }> = {

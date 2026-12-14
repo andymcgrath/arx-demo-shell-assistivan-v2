@@ -23,7 +23,7 @@ export default function JourneyRail({ journey }: { journey: JourneyPhase[] }) {
   const next = nextStep(data.flowType, data, rows, undefined, journey);
   const blocked = next.kind === "patient" ? next.skip.blocked : undefined;
   const hint = skipNote || (next.kind === "done" ? "Journey complete" : next.kind === "fire" ? "" : blocked ? `${next.hint}. Skip is off: ${blocked}.` : next.hint);
-  const canGoBack = doneCount(view) > doneCount(journeyAt(journey, createInitialWorkflowData(data.flowType)));
+  const canGoBack = doneCount(view) > doneCount(journeyAt(journey, { ...createInitialWorkflowData(data.flowType), choices: data.choices }));
 
   return (
     <aside aria-label="Your journey" className="w-[380px] shrink-0 bg-[#0f172a] flex gap-5 px-5 py-6 overflow-y-auto">

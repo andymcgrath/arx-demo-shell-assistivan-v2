@@ -130,6 +130,11 @@ export interface ScenarioDefinition<Content = unknown> {
    * scenario whose recipe includes that module. Optional: a workflow with no recipes uses `scenarios` filters.
    */
   recipe?: ScenarioRecipe;
+  /**
+   * The journey this scenario tells, for a workflow whose scenarios tell different ones (CoAssist runs many). It wins over the
+   * workflow's own `journey`. Omit for none. Read it through `journeyFor` (workflows/definitions.ts).
+   */
+  journey?: JourneyPhase[];
 }
 
 /**
@@ -240,6 +245,11 @@ export interface JourneyStep {
   done: (data: WorkflowData) => boolean;
   /** Plain words on who does the work and why. */
   explainer: string;
+  /**
+   * The step applies only when this holds. Read it from the case's fork `choices`, which a demo fixes before the case starts,
+   * so the list of steps does not change under the presenter. Omit for a step every case takes.
+   */
+  when?: (data: WorkflowData) => boolean;
 }
 
 /** A named run of steps, for example "Benefits investigation". The first step not done is where the case is. */

@@ -1,11 +1,11 @@
-import { journeyAt } from "@/engine/workflow/journey";
+import { applicablePhases, journeyAt } from "@/engine/workflow/journey";
 import type { JourneyPhase } from "@/engine/workflow/types";
 import type { FlowType, WorkflowData } from "@/engine/types";
 import { eventFor, triggerRows } from "@/engine/workflow/triggers";
 import { nextStep } from "@/shell/guidedNav";
 import { backLimit, countsAlongLadder, doneCount, fullLadder, replayLadder } from "@/shell/journeyReplay";
 import { defaultPayload } from "@/shell/triggerPayloads";
-import { definitionFor } from "@/workflows/definitions";
+import { definitionFor, journeyFor } from "@/workflows/definitions";
 import { stageMapFor } from "@/workflows/stageMaps";
 import { SimulatedClock, ctx, startFlow } from "./harness";
 
@@ -38,12 +38,14 @@ export interface RailRun {
 }
 
 const flat = (journey: JourneyPhase[]) => journey.flatMap((p) => p.steps);
+/** The steps that apply to the running case, in order. */
+const stepsFor = (journey: JourneyPhase[], d: WorkflowData) => flat(applicablePhases(journey, d));
 const indexOf = (journey: JourneyPhase[], d: WorkflowData) => {
-  const i = flat(journey).findIndex((s) => !s.done(d));
-  return i === -1 ? flat(journey).length : i;
+  const i = stepsFor(journey, d).findIndex((s) => !s.done(d));
+  return i === -1 ? stepsFor(journey, d).length : i;
 };
 const earlyOf = (journey: JourneyPhase[], d: WorkflowData, at: number) =>
-  flat(journey)
+  stepsFor(journey, d)
     .slice(at + 1)
     .filter((s) => s.done(d))
     .map((s) => s.id);
@@ -53,8 +55,7 @@ export function walkRail(
   options: { choices?: Record<string, string>; stopWhen?: (d: WorkflowData) => boolean; checkBack?: boolean; tail?: { after: (d: WorkflowData) => boolean; events: { type: string; [k: string]: unknown }[] } } = {},
 ): RailRun {
   const def = definitionFor(flowType)!;
-  const journey = def.journey!;
-  const steps = flat(journey);
+  const journey = journeyFor(flowType)!;
   const clock = new SimulatedClock();
   const actor = startFlow(flowType, { clock, ...(options.choices ? { choices: options.choices } : {}) });
   const stages = stageMapFor(flowType);
@@ -62,6 +63,7 @@ export function walkRail(
   const rows = () => triggerRows(def, data(), stages, defaultPayload);
   const presses: RailPress[] = [];
   const backs: RailRun["backs"] = [];
+  const steps = stepsFor(journey, data());
   const start = indexOf(journey, data());
   const record = (press: string) => {
     const at = indexOf(journey, data());

@@ -7,7 +7,7 @@ import { stageList } from "./stageJump";
 import StepButton from "./StepButton";
 import { useStageJump } from "./useStageJump";
 import { useTriggerRows } from "./useTriggerRows";
-import { definitionFor } from "@/workflows/definitions";
+import { journeyFor } from "@/workflows/definitions";
 import { useDemoStore } from "@/store/demoStore";
 import JourneyRail from "./JourneyRail";
 
@@ -100,6 +100,6 @@ function StageLadderNav() {
 /** The patient view's rail. A workflow that tells a journey gets the phase rail. Any other gets the stage ladder. */
 export default function PhaseNav() {
   const flowType = useDemoStore((s) => s.flowType);
-  const journey = definitionFor(flowType)?.journey;
+  const journey = journeyFor(flowType);
   return journey?.length ? <JourneyRail journey={journey} /> : <StageLadderNav />;
 }

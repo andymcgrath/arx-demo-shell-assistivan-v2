@@ -2,7 +2,7 @@ import { Check } from "lucide-react";
 import { usePersonaState } from "@/engine/WorkflowProvider";
 import { journeyAt } from "@/engine/workflow/journey";
 import { phaseStyle } from "./phaseStyle";
-import { definitionFor } from "@/workflows/definitions";
+import { journeyFor } from "@/workflows/definitions";
 
 /**
  * "Behind the scenes", the panel beside the phone in the patient view. The phone shows almost none of the work (the payer, the
@@ -15,7 +15,7 @@ import { definitionFor } from "@/workflows/definitions";
  */
 export default function StepExplainer() {
   const { workflowData } = usePersonaState("patient");
-  const journey = definitionFor(workflowData.flowType)?.journey;
+  const journey = journeyFor(workflowData.flowType);
   if (!journey?.length) return null;
   const { phases, phaseIndex } = journeyAt(journey, workflowData);
   const phase = phases[phaseIndex];
