@@ -40,6 +40,8 @@ const SKIP_END_STATES: Partial<Record<Scenario["endsAt"], (d: WorkflowData) => b
 const endState = (s: Scenario) => SKIP_END_STATES[s.endsAt] ?? END_STATES[s.endsAt];
 
 interface Walk {
+  choices: Record<string, string> | undefined;
+  started: Record<string, string>;
   stuck?: string;
   reached: boolean;
   skips: { events: string[] }[];
@@ -58,8 +60,9 @@ function walkWithSkip(scenario: Scenario): Walk {
   let lastSkip = "";
   const finish = (stuck?: string): Walk => {
     const reached = endState(scenario)(data());
+    const end = data().choices;
     actor.stop();
-    return { stuck, reached, skips, log };
+    return { stuck, reached, skips, log, choices: end, started: choices };
   };
 
   for (let guard = 0; guard < 120; guard++) {
@@ -122,6 +125,8 @@ describe("Skip finishes every scenario", () => {
           return;
         }
         expect({ stuck: run.stuck, reached: run.reached }).toEqual({ stuck: undefined, reached: true });
+        // A fork's pick stays where the demo put it. Skip never changes it.
+        for (const [fork, pick] of Object.entries(run.started)) expect(run.choices?.[fork], `${scenario.name}: Skip changed the ${fork} pick`).toBe(pick);
       });
     });
   }

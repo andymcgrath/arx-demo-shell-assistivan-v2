@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { getWorkflowActor, switchWorkflow, useActorStore } from "@/engine/actorSingleton";
 import { WorkflowProvider } from "@/engine/WorkflowProvider";
 import { derivePatientRoute } from "@/engine/WorkflowEngine";
 import { journeyAt } from "@/engine/workflow/journey";
 import { definitionFor } from "@/workflows/definitions";
 import { ctx, startFlow } from "@/engine/__tests__/harness";
+import { useTriggerRows } from "@/shell/useTriggerRows";
 import PhaseNav from "@/shell/PhaseNav";
 import { useDemoStore } from "@/store/demoStore";
 import { stageList } from "@/shell/stageJump";
@@ -137,5 +138,64 @@ describe("phase rail", () => {
     expect(screen.getByText(`Stage 1 of ${stages.length}`)).toBeTruthy();
     fireEvent.click(screen.getByTitle(`Jump to ${stages[3].label}`));
     expect(screen.getByText(`Stage 4 of ${stages.length}`)).toBeTruthy();
+  });
+});
+
+describe("Skip edge cases", () => {
+  const consentTurn = () => {
+    fireEvent.click(next());
+    fireEvent.click(next());
+  };
+
+  it("Skip is not offered before the HCP step has fired: Next is the button until the invite is out", () => {
+    mount();
+    expect(screen.queryByRole("button", { name: /^Skip/ })).toBeNull();
+    fireEvent.click(next());
+    // The referral is in, the invite is still the back office's.
+    expect(screen.queryByRole("button", { name: /^Skip/ })).toBeNull();
+    fireEvent.click(next());
+    expect(skip().disabled).toBe(false);
+  });
+
+  it("Back after Skip replays real forward events one step behind", () => {
+    mount();
+    consentTurn();
+    fireEvent.click(skip());
+    expect(data().consentStatus).toBe("confirmed");
+    fireEvent.click(back());
+    // One step behind: the consent is undone, what came before it is not.
+    expect(data().consentStatus).not.toBe("confirmed");
+    expect(data().enrollmentInviteSent).toBe(true);
+    expect(data().smsVerified).toBe(true);
+    // The rail is back on the patient's turn, so Skip is on offer again and finishes what is left.
+    fireEvent.click(skip());
+    expect(data().consentStatus).toBe("confirmed");
+  });
+
+  it("Reset clears a Skipped step like any other", () => {
+    mount();
+    consentTurn();
+    fireEvent.click(skip());
+    expect(data().consentStatus).toBe("confirmed");
+    act(() => {
+      useDemoStore.getState().resetDemo();
+      useActorStore.getState().actor.send({ type: "RESET" } as any);
+    });
+    expect(data().consentStatus).not.toBe("confirmed");
+    expect(data().smsVerified).toBeFalsy();
+    expect(data().enrollmentStatus).toBe("none");
+    expect(screen.queryByRole("button", { name: /^Skip/ })).toBeNull();
+    expect(next().disabled).toBe(false);
+  });
+
+  it("a rejected precondition stops Skip, leaves the case where it is, and says which event was refused", () => {
+    const { result } = renderHook(() => useTriggerRows(), { wrapper: WorkflowProvider });
+    const before = JSON.stringify(result.current.data);
+    const nonce = useDemoStore.getState().forceNavNonce;
+    // The consent cannot be given before the patient is invited: the workflow refuses it.
+    act(() => result.current.skip({ events: [{ type: "CONFIRM_CONSENT", portal: "patient" }] }));
+    expect(JSON.stringify(result.current.data)).toBe(before);
+    expect(result.current.skipNote).toMatch(/refused CONFIRM_CONSENT/);
+    expect(useDemoStore.getState().forceNavNonce).toBe(nonce);
   });
 });
