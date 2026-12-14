@@ -308,6 +308,7 @@ The patient-view branch was 133 commits behind `main`. It was rebased onto `main
 - **12, journey and rail.** The fork's explainers are `journey` metadata on the Standard definition, read by a `StepExplainer` skin slot. The rail asks for the intake and the steps after delivery, and Next waits for a patient step that comes before a back-office step.
 - **13, 2FA and fixes.** The skin's two-factor screens are the fork's, tokenized. The patient view asks for a typed phone number, not the last four digits on file, because the client drives it alone. Of the fork's fixes, only `forceNav` reproduced on `main` (the phone stayed frozen when the shell fired a step), and it is ported. Back as RESET plus replay and the phase jump do not reproduce, and tests guard them.
 - **18 to 20, Skip.** On a patient step the rail's Next becomes Skip. Next still fires the back-office step. Skip sends the patient's steps in that stage, as real machine events with the ladder's sample payloads, each checked with `can()` first. A refused event stops it and the rail says which. The phone follows through `forceNav`. In two scenarios Skip has nothing to send, because Next calls a step the patient's when it is the agent's or the provider's: `coa-dtp-pa-denied-cash-offer` (`APPROVE_PA` comes first) and `iassist-buy-and-bill-pap` (`APPROVE_PAP` has no row).
+- **22, Skip in the browser.** All 22 demos were driven with Next and Skip in the Chrome pane. It found two things in the shell, both fixed. A demo's recipe (signature and insurance capture) was missing from the stage ladders and from the trigger rules, so Skip sent `CONFIRM_CONSENT` too early and the machine refused it. Ladders and rules now read the scenario with the demo's recipe laid over it (`scenarioOf`). The web enrollment pages kept their step in local state, so a submit sent from the shell left the phone on the first page. They now follow the case, as they already did for Undo.
 
 **The fork's `navigate(-1)` bug does not apply to `main`.** The fork's `EnrollmentShell.tsx` and `Admin.tsx` call the browser's history. On `main`, `EnrollmentShell` uses `usePatientBack`, which undoes the last step and only then steps the portal's own history, and that history never leaves its first entry (`portalRouter.test.ts`). There is no `Admin.tsx`, and `/admin` does not ship in client builds.
 
@@ -325,6 +326,10 @@ The patient-view branch was 133 commits behind `main`. It was rebased onto `main
 - `DemoShell.tsx` is 885 lines, over the 600 limit.
 - About one full test run in three reports 109 of 110 test files with no failure. Two jsdom render files drop out. Repeated runs are green and the cause is not found.
 - `main`'s `CoA_HCP_Enroll` test checked a ladder the jump menu did not use. The dispatch now matches the test.
+- Found in the Skip browser sweep, all on `main`, none touched here:
+  - `OrderTracker.tsx` calls `useBridge()` after two early returns, so the page crashes ("Rendered more hooks than during the previous render") when the case flips between the retail tracker and the full one. Switching demo after a Copay, Web Copay or Coverage run reproduces it. Reset on the retail tracker should too.
+  - `RESET` merges the old fork picks with the new ones (`createWorkflowMachine.ts`). A demo with no `choices` after a demo with some on the same flow keeps the old picks. After "Denied PA Bridge", "CoAssist Copay" runs the denied path and Next stops, since its ladder knows the approved path only.
+  - `HcpSite.tsx` keeps its page in local state like the web pages fixed above. A submit sent from the shell leaves it on the product page.
 
 **Needs a browser check.** Everything above reads classes and text in jsdom, not pixels.
 - The Full and Patient toggle beside the picker, and `?view=patient`, on a few brands, including one with `fidelity: "exact"`.
@@ -334,7 +339,7 @@ The patient-view branch was 133 commits behind `main`. It was rebased onto `main
 - Next, Back and jump end to end for Standard, including the phone following a Trigger panel step (`forceNav`).
 - The first-dose guide sample, and a brand that sets an education video.
 - Every demo of the other nine scenarios through the rail. The matrix proves the patient portal is the only tab, not that each demo plays.
-- Skip in each workflow: the phone shows the right screen after it, after Back, and after Reset. Only Standard was seen in a browser. The two scenarios above, where Skip is off and says why, were not.
+- Skip: all 22 demos were driven with Next and Skip and finish, bar `iAssist Buy and Bill, Free Product` (Skip is off at the PAP approval, `APPROVE_PAP` has no row) and `HCP Enrollment` (the rail ends at consent, as the scenario does). Not seen in a browser: Back and Reset after Skip outside Standard, and swiping the web demos' lock screen open.
 
 ## Short answers
 

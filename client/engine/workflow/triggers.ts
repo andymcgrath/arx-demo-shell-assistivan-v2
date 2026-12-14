@@ -1,4 +1,5 @@
 import type { WorkflowData } from "@/engine/types";
+import { withRecipeOverride } from "./recipeOverride";
 import { ruleAppliesTo } from "./scope";
 import { stageSignalFor, type StageMap } from "./stages";
 import type { Portal, Rule, Surface, ScenarioDefinition, WorkflowDefinition } from "./types";
@@ -67,6 +68,15 @@ export function sourcePortal(rule: Rule): Surface | undefined {
   return toArray(rule.emit)[0]?.portal ?? rule.from;
 }
 
+/**
+ * The scenario the case runs: the definition's, with the running demo's recipe laid over it (`withRecipeOverride`). The machine
+ * reads it this way, so a precondition judged here must too. A demo that adds signature capture changes what consent needs.
+ */
+export function scenarioOf(def: WorkflowDefinition, flow: WorkflowData["flowType"]): ScenarioDefinition<any> | undefined {
+  const scenario = def.scenarios[flow];
+  return scenario && withRecipeOverride(scenario);
+}
+
 /** The rules that apply to this scenario, in definition order. */
 export function rulesFor(def: WorkflowDefinition, scenario: ScenarioDefinition<any>): Rule[] {
   return def.rules.filter((rule) => ruleAppliesTo(rule, scenario, def.forks ?? []));
@@ -74,7 +84,7 @@ export function rulesFor(def: WorkflowDefinition, scenario: ScenarioDefinition<a
 
 /** True when the workflow would take this event now: a rule for it applies to the scenario and its precondition holds. */
 export function allowsNow(def: WorkflowDefinition, data: WorkflowData, event: { type: string; [k: string]: unknown }): boolean {
-  const scenario = def.scenarios[data.flowType];
+  const scenario = scenarioOf(def, data.flowType);
   if (!scenario) return false;
   return allowedRule(rulesFor(def, scenario), data, event, scenario) !== undefined;
 }
@@ -136,7 +146,7 @@ export function outcomeOf(
   data: WorkflowData,
   event: { type: string; [k: string]: unknown },
 ): { allowed: boolean; changes: boolean; patch: Partial<WorkflowData> } {
-  const scenario = def.scenarios[data.flowType];
+  const scenario = scenarioOf(def, data.flowType);
   const rule = scenario && allowedRule(rulesFor(def, scenario), data, event, scenario);
   if (!rule || !scenario) return { allowed: false, changes: false, patch: {} };
   const patch = patchOf(rule, data, event, scenario);
@@ -161,7 +171,7 @@ export function triggerRows(
   stages: StageMap,
   panelProbe: (event: string, data: WorkflowData) => Record<string, unknown> = () => ({}),
 ): TriggerRow[] {
-  const scenario = def.scenarios[data.flowType];
+  const scenario = scenarioOf(def, data.flowType);
   if (!scenario) return [];
   const rules = rulesFor(def, scenario);
   // The payload the definition says an event needs (`Rule.probe`), then the panel's own choices (a pharmacy, a date).

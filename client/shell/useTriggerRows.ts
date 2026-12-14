@@ -53,6 +53,7 @@ export function useTriggerRows() {
 
   /** Sends a row. `chosen` overrides the default payload (a picked pharmacy, a date). */
   const fire = (row: TriggerRow, chosen: Record<string, unknown> = {}) => {
+    setSkipNote("");
     const payload = { ...row.payload, ...defaultPayload(row.event, data), ...chosen };
     if (row.kind === "agent" && row.stage) viewing.current.add(row.stage);
     actor.send(eventFor({ ...row, payload }) as any);

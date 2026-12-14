@@ -7,7 +7,7 @@
  */
 import type { FlowType, WorkflowData } from "@/engine/types";
 import { derivePatientRoute } from "@/engine/WorkflowEngine";
-import { allowsNow, isFireable, outcomeOf, sourcePortal, rulesFor, type TriggerRow } from "@/engine/workflow/triggers";
+import { allowsNow, isFireable, outcomeOf, scenarioOf, sourcePortal, rulesFor, type TriggerRow } from "@/engine/workflow/triggers";
 import { definitionFor } from "@/workflows/definitions";
 import { screenMapFor } from "@/workflows/screenMaps";
 import type { LadderEvent } from "./coassistLadders";
@@ -51,7 +51,7 @@ function earlierLadder(flowType: FlowType, stage: number, choices: Record<string
  */
 function patientTurnBefore(flowType: FlowType, data: WorkflowData, ladder: { type: string; [k: string]: unknown }[], index: number): boolean {
   const def = definitionFor(flowType);
-  const scenario = def?.scenarios[flowType];
+  const scenario = def && scenarioOf(def, flowType);
   if (!def || !scenario) return false;
   const rules = rulesFor(def, scenario);
   return ladder.slice(0, index).some((e) => {

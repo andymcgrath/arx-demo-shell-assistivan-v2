@@ -197,5 +197,9 @@ describe("Skip edge cases", () => {
     expect(JSON.stringify(result.current.data)).toBe(before);
     expect(result.current.skipNote).toMatch(/refused CONFIRM_CONSENT/);
     expect(useDemoStore.getState().forceNavNonce).toBe(nonce);
+    // The note is about that Skip only. The next step clears it, so it never hides what the rail says afterwards.
+    const row = result.current.rows.find((r) => r.event === "REFERRAL_RECEIVED")!;
+    act(() => result.current.fire(row));
+    expect(result.current.skipNote).toBe("");
   });
 });

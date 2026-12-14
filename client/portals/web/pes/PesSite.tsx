@@ -65,9 +65,10 @@ export default function PesSite() {
   const [provider, setProvider] = useState<Provider | null>(null);
   const [npi, setNpi] = useState("");
   const [optional, setOptional] = useState({ marketing: false, medical: false, market: false });
-  // Undo of the submit puts the patient back on the last step with their answers kept.
+  // Undo of the submit puts the patient back on the last step with their answers kept. A submit the shell sends (the presenter's
+  // Skip) moves the page on to the confirmation, as the patient's own submit does.
   useEffect(() => {
-    if (!submitted) setStep((s) => (s === "submitted" ? "rx" : s));
+    setStep((s) => (submitted ? "submitted" : s === "submitted" ? "rx" : s));
   }, [submitted]);
 
   const rootRef = useRef<HTMLDivElement>(null);

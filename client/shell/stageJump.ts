@@ -8,6 +8,9 @@ import type { FlowType } from "@/engine/types";
 import { forkStageList } from "@/engine/workflow/forks";
 import { biForkFor } from "@/workflows/coassist/forks";
 import { scenarioFacts } from "@/workflows/scenarioFacts";
+import { withRecipeOverride } from "@/engine/workflow/recipeOverride";
+import { hasCapture } from "@/workflows/coassist/modules/enrollment";
+import { definitionFor } from "@/workflows/definitions";
 import { scenarioHasModule } from "@/workflows/scenarios";
 import { buyAndBillStageEvents, BUY_AND_BILL_STAGE_LABELS, freeDrugStageEvents, FREE_DRUG_STAGE_LABELS, isBuyAndBillScenario, isFreeDrugScenario } from "./buyAndBillLadders";
 import { COA_LABELS, coassistStageEvents, HCP_ENROLL_LABELS, WEB_LABELS, type CoassistLadderFlow, type LadderEvent } from "./coassistLadders";
@@ -54,6 +57,19 @@ export function stageList(flowType: FlowType, choices: Choices): JumpStage[] {
  * current fork choices, so the jump lands on the selected branch.
  */
 export function jumpEvents(flowType: FlowType, stage: number, choices: Choices): LadderEvent[] {
+  return withCapture(flowType, ladderEvents(flowType, stage, choices));
+}
+
+/** The running demo's recipe is not in a ladder. When it asks for the signature and the insurance upload, consent needs them first. */
+function withCapture(flowType: FlowType, events: LadderEvent[]): LadderEvent[] {
+  const scenario = definitionFor(flowType)?.scenarios[flowType];
+  if (!scenario || !hasCapture(withRecipeOverride(scenario))) return events;
+  return events.flatMap((e) =>
+    e.type === "CONFIRM_CONSENT" ? [{ type: "CAPTURE_SIGNATURE", portal: "patient" }, { type: "UPLOAD_INSURANCE", portal: "patient" }, e] : [e],
+  );
+}
+
+function ladderEvents(flowType: FlowType, stage: number, choices: Choices): LadderEvent[] {
   const facts = scenarioFacts(flowType);
   // Buy and Bill: the HCP runs eMedBV and enrolls copay before the referral, so it has its own ladder.
   if (isBuyAndBillScenario(flowType)) return buyAndBillStageEvents(stage);

@@ -88,7 +88,8 @@ const cache = new Map<string, number[][]>();
 
 /** The progress each stage's ladder reaches, in stage order. */
 function stageProgress(flowType: FlowType, choices: Choices): number[][] {
-  const key = `${flowType}|${JSON.stringify(Object.entries(choices ?? {}).sort())}`;
+  // The ladder follows the running demo's recipe (signature capture), so the key does too.
+  const key = `${flowType}|${JSON.stringify(Object.entries(choices ?? {}).sort())}|${jumpEvents(flowType, 99, choices).length}`;
   const hit = cache.get(key);
   if (hit) return hit;
   const machine = workflowRegistry.getWorkflow(flowType);
