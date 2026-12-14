@@ -133,8 +133,9 @@ export function nextStep(flowType: FlowType, data: WorkflowData, rows: TriggerRo
 
   // The list can end before the story does (a transfer, then the fulfilment steps). On the last stage, send what still moves the case on.
   if (onLast) {
+    // A patient step the stage's ladder still has (the infusion date) comes first: the order does not move on without it.
     const rest = rows.filter(isFireable).find(advances);
-    if (rest) return { kind: "fire", row: rest };
+    if (rest && !(todo !== null && patientTurnBefore(flowType, data, ladder, ladder.length))) return { kind: "fire", row: rest };
   }
   if (isFinished(flowType, choices, data)) {
     // Nothing left to press, but the machine has a step lined up (the pharmacy fills the order after its delay). Say so, not "done".

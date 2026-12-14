@@ -16,7 +16,7 @@
  * and the Rx transferred to the assigned pharmacy (the terminal stage).
  * iAssist_PAP (appeal): 2 referral received, 3 patient enrolled, 4 BI complete
  * and PA denied, 5 appeal filed, 6 appeal approved, site of care picked and
- * infusion scheduled (the terminal stage).
+ * infusion scheduled, 7 filling, 8 shipped, 9 delivered.
  */
 import { KEANU_SITE_OF_CARE_FACTS } from "@/engine/WorkflowEngine";
 import type { LadderEvent } from "./coassistLadders";
@@ -40,6 +40,9 @@ export const IASSIST_PAP_LABELS = [
   "PA Denied",
   "Appeal Filed",
   "Triage to Pharmacy (Keanu to Facility)",
+  "Rx Processing",
+  "Rx Shipped",
+  "Medication Delivered",
 ];
 
 const ev = (type: string, portal: string, extra: Record<string, unknown> = {}): LadderEvent => ({ type, portal, ...extra });
@@ -59,7 +62,8 @@ export function iassistStageEvents(flowType: IassistLadderFlow, stage: number): 
 
   if (scenarioFacts(flowType).isIassistAppeal) {
     if (upTo(4)) out.push(ev("COMPLETE_BI", "crm", { result: "coverage_found" }), ev("DENY_PA", "crm"));
-    if (upTo(5)) out.push(ev("INITIATE_APPEAL", "crm"));
+    // The Rules portal turns the appeal rule on, and the rule files the appeal.
+    if (upTo(5)) out.push(ev("SET_APPEAL_RULE", "crm", { active: true }), ev("INITIATE_APPEAL", "crm"));
     if (upTo(6)) {
       const infusionDate = new Date();
       infusionDate.setDate(infusionDate.getDate() + 7);
@@ -79,6 +83,10 @@ export function iassistStageEvents(flowType: IassistLadderFlow, stage: number): 
         ev("PATIENT_SELECTS_INFUSION_DATE", "patient", { date: infusionDate.toISOString() }),
       );
     }
+    // After the appeal, the order fills, ships, and is delivered, the same as the PA-approved flow.
+    if (upTo(7)) out.push(ev("FILL_RX", "crm"));
+    if (upTo(8)) out.push(ev("READY_RX", "field"), ev("SHIP_RX", "crm"));
+    if (upTo(9)) out.push(ev("DELIVER_RX", "crm"));
     return out;
   }
 
