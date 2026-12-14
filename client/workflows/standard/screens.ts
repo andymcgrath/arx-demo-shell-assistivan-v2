@@ -15,7 +15,6 @@ export const STANDARD_SCREENS: ScreenMap = {
     { path: "/", label: "Home", group: "" },
 
     { path: "/sms-message", label: "SMS Verification", group: "Enrollment" },
-    { path: "/phone-verification", label: "Phone Verification", group: "Enrollment", sticky: true },
     { path: "/otp-verification", label: "OTP Verification", group: "Enrollment" },
     { path: "/confirm-details", label: "Confirm Details", group: "Enrollment" },
     { path: "/consent", label: "Consent", group: "Enrollment" },

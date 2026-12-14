@@ -12,14 +12,12 @@ import { shellPolicy, toggleOptions, type ShellPolicy, type ToggleOption } from 
 import Header from "@/portals/patient/components/Header";
 import Footer from "@/portals/patient/components/Footer";
 import SMSMessage from "@/portals/patient/pages/SMSMessage";
-import PhoneVerification from "@/portals/patient/pages/PhoneVerification";
 import OTPVerification from "@/portals/patient/pages/OTPVerification";
 import PaApprovedSms from "@/portals/patient/pages/PaApprovedSms";
 import PaApprovedOtp from "@/portals/patient/pages/PaApprovedOtp";
 import PresenterTools from "./PresenterTools";
 import PhaseNav from "./PhaseNav";
 import PatientSMSMessage from "@/portals/patient/skins/patient/SMSMessage";
-import PatientPhoneVerification from "@/portals/patient/skins/patient/PhoneVerification";
 import PatientOTPVerification from "@/portals/patient/skins/patient/OTPVerification";
 import PatientPaApprovedSms from "@/portals/patient/skins/patient/PaApprovedSms";
 import PatientPaApprovedOtp from "@/portals/patient/skins/patient/PaApprovedOtp";
@@ -30,7 +28,6 @@ export interface SkinSlots {
   Header: ComponentType;
   Footer: ComponentType;
   SMSMessage: ComponentType;
-  PhoneVerification: ComponentType;
   OTPVerification: ComponentType;
   PaApprovedSms: ComponentType;
   PaApprovedOtp: ComponentType;
@@ -44,13 +41,12 @@ export interface SkinSlots {
 
 const Nothing = () => null;
 
-const DEFAULT_SKIN: SkinSlots = { Header, Footer, SMSMessage, PhoneVerification, OTPVerification, PaApprovedSms, PaApprovedOtp, HeaderTools: Nothing, LeftRail: Nothing, StepExplainer: Nothing };
+const DEFAULT_SKIN: SkinSlots = { Header, Footer, SMSMessage, OTPVerification, PaApprovedSms, PaApprovedOtp, HeaderTools: Nothing, LeftRail: Nothing, StepExplainer: Nothing };
 
 /** The patient skin changes the text-message tap cue and the two-factor screens, and adds the phase rail and the behind-the-scenes panel, with the Trigger panel behind a Presenter toggle. Everything else stays the default. */
 const PATIENT_SKIN: SkinSlots = {
   ...DEFAULT_SKIN,
   SMSMessage: PatientSMSMessage,
-  PhoneVerification: PatientPhoneVerification,
   OTPVerification: PatientOTPVerification,
   PaApprovedSms: PatientPaApprovedSms,
   PaApprovedOtp: PatientPaApprovedOtp,

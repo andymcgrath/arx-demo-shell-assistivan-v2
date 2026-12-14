@@ -23,7 +23,6 @@ export const PAP_SCREENS: ScreenMap = {
 
     // Fax PAP
     { path: "/sms-message", label: "SMS Verification", group: "Enrollment Flow", scenarios: [FAX] },
-    { path: "/phone-verification", label: "Phone Verification", group: "Enrollment Flow", scenarios: [FAX], sticky: true },
     { path: "/otp-verification", label: "OTP Verification", group: "Enrollment Flow", scenarios: [FAX] },
     { path: "/confirm-details", label: "Confirm Details", group: "Enrollment Flow", scenarios: [FAX] },
     { path: "/consent", label: "Consent", group: "Enrollment Flow", scenarios: [FAX] },

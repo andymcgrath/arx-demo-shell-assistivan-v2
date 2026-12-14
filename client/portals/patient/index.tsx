@@ -169,7 +169,7 @@ function StateDrivenNav() {
 
 
 function PatientRoutes() {
-  const { Header, Footer, SMSMessage, PhoneVerification, OTPVerification, PaApprovedSms, PaApprovedOtp } = useSkin();
+  const { Header, Footer, SMSMessage, OTPVerification, PaApprovedSms, PaApprovedOtp } = useSkin();
   const ctx = useChatContext();
   const { pathname } = useLocation();
   const { workflowData } = usePersonaState('patient');
@@ -211,7 +211,6 @@ function PatientRoutes() {
         <Routes>
           <Route path="/lock-screen"          element={<LockScreen />} />
           <Route path="/sms-message"           element={<SMSMessage />} />
-          <Route path="/phone-verification"    element={<PhoneVerification />} />
           <Route path="/otp-verification"      element={<OTPVerification />} />
           <Route path="/"                      element={<Index />} />
           <Route path="/confirm-details"       element={<ConfirmDetails />} />

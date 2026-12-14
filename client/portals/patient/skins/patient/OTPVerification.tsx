@@ -49,7 +49,7 @@ export default function OTPVerification() {
       icon={<ShieldCheck className="w-5 h-5" aria-hidden="true" />}
       title="Enter your verification code"
       description="Please enter the 8-digit verification code provided to you by text message."
-      backTo="/phone-verification"
+      backTo="/sms-message"
     >
       <div className="max-w-sm mx-auto">
         <div className="mb-6">

@@ -1502,18 +1502,5 @@
   "pres-pap": {
     "flowType": "PrES_PAP",
     "screens": {}
-  },
-  "(phone check, patient view)": {
-    "flowType": "CoA_DTP",
-    "screens": {
-      "/phone-verification": [
-        "What is your phone number?",
-        "Your mobile phone number is required to",
-        "verify your account",
-        ". We'll text you a one-time code to continue.",
-        "Phone number*",
-        "Get verification code"
-      ]
-    }
   }
 }

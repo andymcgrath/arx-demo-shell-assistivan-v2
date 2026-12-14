@@ -149,8 +149,8 @@ describe("CoA_Web_Copay", () => {
     });
   });
 
-  it("does not borrow the SMS, phone, code, consent or PA text screens from the other CoAssist scenarios", () => {
-    const borrowed = ["/", "/sms-message", "/phone-verification", "/otp-verification", "/confirm-details"];
+  it("does not borrow the SMS, code, consent or PA text screens from the other CoAssist scenarios", () => {
+    const borrowed = ["/", "/sms-message", "/otp-verification", "/confirm-details"];
     const texted = ["/pa-approved-sms", "/pa-approved-otp"];
     expect(menuPaths(COASSIST_SCREENS, "CoA_Web_Copay").filter((p) => [...borrowed, ...texted].includes(p))).toEqual([]);
     expect(routedPaths(COASSIST_SCREENS, "CoA_Web_Copay").filter((p) => borrowed.includes(p))).toEqual([]);

@@ -73,7 +73,6 @@ describe("CoAssist stay-put screens", () => {
   it("keeps the patient on tap-through and confirmation screens, and moves them off waiting screens", () => {
     for (const flowType of COA_FLOWS) {
       expect(isSticky(COASSIST_SCREENS, flowType, "/order-tracker")).toBe(true);
-      expect(isSticky(COASSIST_SCREENS, flowType, "/phone-verification")).toBe(true);
       expect(isSticky(COASSIST_SCREENS, flowType, "/sms-message")).toBe(false);
       expect(isSticky(COASSIST_SCREENS, flowType, "/confirm-details")).toBe(false);
       expect(isSticky(COASSIST_SCREENS, flowType, "/lock-screen")).toBe(false);

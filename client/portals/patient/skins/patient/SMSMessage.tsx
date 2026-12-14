@@ -1,7 +1,7 @@
 import { useNavigate } from "@/lib/portalRouter";
 import { TapDot, TapHint } from "./TapCue";
 import { ChevronLeft, Mic } from "lucide-react";
-import { usePersonaState } from "@/engine/WorkflowProvider";
+import { usePersonaState, useWorkflowDispatch } from "@/engine/WorkflowProvider";
 import { useRecipeModule } from "@/hooks/useRecipeModule";
 import { PROGRAM } from "@/portals/patient/config/branding";
 
@@ -28,6 +28,7 @@ function getMessageCopy(paStatus: string, appealStatus: string): string {
 
 export default function SMSMessage() {
   const navigate = useNavigate();
+  const dispatch = useWorkflowDispatch();
   const { workflowData } = usePersonaState('patient');
   // Buy and Bill: the HCP enrolled the patient, and no prescription goes to a pharmacy.
   const hcpEnrolled = !!useRecipeModule("copay");
@@ -35,8 +36,10 @@ export default function SMSMessage() {
     ? `Welcome! Your prescriber enrolled you in ${PROGRAM.name}. Confirm your details and consent here:`
     : getMessageCopy(workflowData.paStatus, workflowData.appealStatus);
 
+  // The tap opens the link. The code goes to the number on file, so the next screen is the code screen.
   const handleTapMessage = () => {
-    navigate("/phone-verification");
+    dispatch("VERIFY_SMS", { portal: "patient" });
+    navigate("/otp-verification");
   };
 
   return (

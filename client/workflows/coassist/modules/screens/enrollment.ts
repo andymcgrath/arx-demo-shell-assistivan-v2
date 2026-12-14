@@ -15,7 +15,6 @@ export const ENROLLMENT_SCREENS: Screen[] = [
   // The web variant has no Home, except where the free drug program uses it: the waiting screen and the program offer.
   { path: "/", label: "Home", group: "", scope: [WEB, { module: "income_qualification" }] },
   { path: "/sms-message", label: "SMS Verification", group: "Enrollment", scope: NOT_WEB },
-  { path: "/phone-verification", label: "Phone Verification", group: "Enrollment", sticky: true, scope: NOT_WEB },
   { path: "/otp-verification", label: "OTP Verification", group: "Enrollment", scope: NOT_WEB },
   { path: "/confirm-details", label: "Confirm Details & Consent", group: "Enrollment", scope: NOT_WEB },
   { path: "/consent", label: "Consent", group: "Enrollment", sticky: true, scope: CAPTURE },

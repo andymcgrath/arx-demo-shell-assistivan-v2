@@ -24,8 +24,7 @@ import { SCENARIOS } from "./scenarios";
  */
 
 const FIXED_NOW = new Date("2026-01-15T12:00:00.000Z");
-// The route list the portal derives. /phone-verification is not on it: the patient reaches it by tapping the text
-// message, so the phone check is recorded on its own below.
+// The route list the portal derives, plus the code screen the text-message tap opens.
 const SKINNED = ["/sms-message", "/otp-verification", "/pa-approved-sms", "/pa-approved-otp"];
 const SMS_ROUTES = ["/sms-message", "/pa-approved-sms"];
 const CUE = "Tap the link above to continue";
@@ -97,25 +96,8 @@ describe("patient skin render, per scenario", () => {
 
   it("matches the recorded fixture, and the skin shows up in at least one scenario of each kind", () => {
     expect(Object.keys(recorded).length).toBe(SCENARIOS.length);
-    const scenario = SCENARIOS.find((s) => s.flowType === "CoA_DTP")!;
-    const actor = startFlow(scenario.flowType);
-    useDemoStore.setState({ flowType: scenario.flowType, view: "patient" } as any);
-    switchWorkflow(scenario.flowType as any);
-    useActorStore.getState().setActor(actor as any);
-    const Phone = skinFor("patient").PhoneVerification;
-    const phone = render(
-      <WorkflowProvider>
-        <PortalRouter>
-          <Phone />
-        </PortalRouter>
-      </WorkflowProvider>,
-    );
-    recorded["(phone check, patient view)"] = { flowType: scenario.flowType, screens: { "/phone-verification": visibleText(phone.container) } };
-    cleanup();
-    actor.stop();
-
     const routes = new Set(Object.values(recorded).flatMap((r: any) => Object.keys(r.screens)));
-    for (const route of [...SKINNED, "/phone-verification"]) expect(routes.has(route), `no scenario reaches ${route}`).toBe(true);
+    for (const route of SKINNED) expect(routes.has(route), `no scenario reaches ${route}`).toBe(true);
     expectMatchesFixture("ui/patientRenderPatientView", recorded);
   });
 });
