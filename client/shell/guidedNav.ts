@@ -8,15 +8,18 @@
 import type { FlowType, WorkflowData } from "@/engine/types";
 import { derivePatientRoute } from "@/engine/WorkflowEngine";
 import { allowsNow, isFireable, outcomeOf, scenarioOf, sourcePortal, rulesFor, type TriggerRow } from "@/engine/workflow/triggers";
+import { journeyAt } from "@/engine/workflow/journey";
+import type { JourneyPhase } from "@/engine/workflow/types";
 import { definitionFor } from "@/workflows/definitions";
 import { screenMapFor } from "@/workflows/screenMaps";
 import type { LadderEvent } from "./coassistLadders";
 import { jumpEvents, stageList } from "./stageJump";
+import { doneCount } from "./journeyReplay";
 import { firstUnfinishedStage, isFinished, PROGRESS_NAMES, progress } from "./stageAt";
 
 /**
  * The events Skip would send for the patient, in order: the patient's own steps in the current stage that the case has not taken
- * yet. Empty when there is nothing safe to send, and `blocked` says why.
+ * yet. With a journey, only up to the event that finishes the step the rail is on, so one Skip is one step. Empty when there is nothing safe to send, and `blocked` says why.
  */
 export interface SkipPlan {
   events: LadderEvent[];
@@ -66,12 +69,14 @@ function patientTurnBefore(flowType: FlowType, data: WorkflowData, ladder: { typ
  * workflow does not take, is passed over. A back-office step still to do ends the list: that is the stage boundary, and Next sends
  * it. Each event is a real machine event with the ladder's own sample payload, so a precondition that does not hold keeps it out.
  */
-function skipPlan(flowType: FlowType, data: WorkflowData, earlier: LadderEvent[], ladder: LadderEvent[]): SkipPlan {
+function skipPlan(flowType: FlowType, data: WorkflowData, earlier: LadderEvent[], ladder: LadderEvent[], journey?: JourneyPhase[]): SkipPlan {
   const def = definitionFor(flowType);
   if (!def) return { events: [], blocked: "this workflow has no definition" };
   const events: LadderEvent[] = [];
   let sim = data;
   let held: string | undefined;
+  // With a journey, Skip moves the rail one step: it stops after the patient event that finishes the step the case is on.
+  const base = journey ? doneCount(journeyAt(journey, data)) : 0;
   // The stages before this one come first: a web case starts with the patient's own submit in stage 1, which no stage adds.
   // Only the patient's steps count there. Back-office steps of the stages before are Next's to have sent already.
   for (const e of [...earlier, ...ladder]) {
@@ -86,6 +91,7 @@ function skipPlan(flowType: FlowType, data: WorkflowData, earlier: LadderEvent[]
     if (!outcome.allowed || !outcome.changes) continue;
     events.push(e);
     sim = { ...sim, ...outcome.patch };
+    if (journey && doneCount(journeyAt(journey, sim)) > base) break;
   }
   if (events.length) return { events };
   if (held) return { events, blocked: `${held} comes first and is a back-office step, and Next has no row for it` };
@@ -97,7 +103,7 @@ function screenLabel(flowType: FlowType, data: WorkflowData, route: string): str
   return screenMapFor(flowType)?.screens.find((s) => s.path === route)?.label;
 }
 
-export function nextStep(flowType: FlowType, data: WorkflowData, rows: TriggerRow[], route = derivePatientRoute({ workflowData: data } as any)): NextStep {
+export function nextStep(flowType: FlowType, data: WorkflowData, rows: TriggerRow[], route = derivePatientRoute({ workflowData: data } as any), journey?: JourneyPhase[]): NextStep {
   const choices = data.choices;
   // The first stage with work left. Working in the ladder's order is what keeps the story right: the patient consents
   // before the PA is decided, because that is how every ladder (and the presenter's jump menu) plays it.
@@ -137,5 +143,5 @@ export function nextStep(flowType: FlowType, data: WorkflowData, rows: TriggerRo
   }
 
   const label = screenLabel(flowType, data, route);
-  return { kind: "patient", hint: label ? `Continue on the phone: ${label}` : "Continue on the phone", skip: skipPlan(flowType, data, todo === null ? [] : earlierLadder(flowType, todo, choices), ladder) };
+  return { kind: "patient", hint: label ? `Continue on the phone: ${label}` : "Continue on the phone", skip: skipPlan(flowType, data, todo === null ? [] : earlierLadder(flowType, todo, choices), ladder, journey) };
 }

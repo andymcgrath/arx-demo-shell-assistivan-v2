@@ -20,7 +20,7 @@ export default function JourneyRail({ journey }: { journey: JourneyPhase[] }) {
   const view = journeyAt(journey, data);
   const phase = view.phases[view.phaseIndex];
   const { color } = styleOf(view.phaseIndex);
-  const next = nextStep(data.flowType, data, rows);
+  const next = nextStep(data.flowType, data, rows, undefined, journey);
   const blocked = next.kind === "patient" ? next.skip.blocked : undefined;
   const hint = skipNote || (next.kind === "done" ? "Journey complete" : next.kind === "fire" ? "" : blocked ? `${next.hint}. Skip is off: ${blocked}.` : next.hint);
   const canGoBack = doneCount(view) > doneCount(journeyAt(journey, createInitialWorkflowData(data.flowType)));

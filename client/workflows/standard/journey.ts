@@ -24,14 +24,14 @@ export const STANDARD_JOURNEY: JourneyPhase[] = [
   {
     name: "Enrollment",
     steps: [
-      { id: "referral", label: "HCP sends prescription", done: (d) => d.enrollmentStatus !== "none", explainer: "The CRM receives the referral and opens the case. This is what triggers the patient's enrollment invite text." },
+      { id: "referral", label: "HCP sends prescription", done: (d) => !!d.patientInvited, explainer: "The CRM receives the referral and opens the case. This is what triggers the patient's enrollment invite text." },
       {
         id: "consent",
         label: "Consent",
         done: (d) => d.consentStatus === "confirmed",
         explainer: "The patient verifies their identity by text (taps the message, then enters a one-time code), reviews and signs consent, and confirms insurance details. These are the patient's own taps on the phone.",
       },
-      { id: "enrolled", label: "Patient enrolled", done: (d) => d.consentStatus === "confirmed", explainer: "Consent is what enrolls the patient. This completes the moment consent is confirmed, with no separate action." },
+      { id: "enrolled", label: "Patient enrolled", done: (d) => d.enrollmentAcknowledged, explainer: "Consent is what enrolls the patient. This completes the moment consent is confirmed, with no separate action." },
     ],
   },
   {

@@ -6,17 +6,17 @@ import type { JourneyPhase } from "@/engine/workflow/types";
 import { useDemoStore } from "@/store/demoStore";
 import { usePaFormStore } from "@/store/paFormStore";
 import { clearCaseSession } from "@/store/caseSession";
-import { jumpEvents, stageList } from "./stageJump";
+import { backLimit, countsAlongLadder, doneCount, fullLadder, replayLadder } from "./journeyReplay";
 
-/** How many steps of the journey are done. */
-export const doneCount = (view: JourneyView) => view.phases.reduce((n, p) => n + p.steps.filter((s) => s.status === "done").length, 0);
+export { doneCount };
 
 const dataOf = () => (getWorkflowActor().getSnapshot().context as { workflowData: WorkflowData }).workflowData;
 
 /**
  * Moves a running case along its journey by replaying the scenario's stage ladder from a reset. The phase rail's icon jump
  * and its Back button use it. Both stop on a journey fact (the phase the case is in, or one step fewer done), so neither
- * needs a table of stages per phase. A reset bumps `resetNonce`, so the phone snaps to the right screen.
+ * needs a table of stages per phase. A reset bumps `resetNonce`, so the phone snaps to the right screen. The replay itself is
+ * pure (shell/journeyReplay.ts), so a headless test runs the same code.
  */
 export function useJourneyReplay(journey: JourneyPhase[]) {
   const resetDemo = useDemoStore((s) => s.resetDemo);
@@ -26,18 +26,12 @@ export function useJourneyReplay(journey: JourneyPhase[]) {
   const replay = useCallback(
     (stop: (view: JourneyView) => boolean, limit = Infinity) => {
       const before = dataOf();
-      const stages = stageList(before.flowType, before.choices ?? {});
-      const events = jumpEvents(before.flowType, stages[stages.length - 1]?.stage ?? 1, before.choices ?? {});
+      const events = fullLadder(before.flowType, before.choices);
       resetDemo();
       resetPaForm();
       const actor = getWorkflowActor();
       actor.send({ type: "RESET" });
-      let sent = 0;
-      for (const event of events) {
-        if (sent >= limit || stop(journeyAt(journey, dataOf()))) break;
-        actor.send(event as any);
-        sent += 1;
-      }
+      const sent = replayLadder(actor, dataOf, journey, events, stop, limit);
       clearCaseSession();
       return { sent, events };
     },
@@ -50,19 +44,15 @@ export function useJourneyReplay(journey: JourneyPhase[]) {
   /** Lands one step behind where the case is. A step is one more thing done, whoever did it. */
   const back = useCallback(() => {
     const current = doneCount(journeyAt(journey, dataOf()));
-    // Dry run: the done count after each prefix of the ladder (counts[n] is the count after n events).
-    const counts: number[] = [];
-    replay((view) => {
-      counts.push(doneCount(view));
-      return false;
-    });
-    counts.push(doneCount(journeyAt(journey, dataOf())));
-    let behind = 0;
-    counts.forEach((count, n) => {
-      if (count < current) behind = n;
-    });
-    replay(() => false, behind);
-  }, [journey, replay]);
+    // Dry run: the done count after each prefix of the ladder.
+    const before = dataOf();
+    resetDemo();
+    resetPaForm();
+    const actor = getWorkflowActor();
+    actor.send({ type: "RESET" });
+    const counts = countsAlongLadder(actor, dataOf, journey, fullLadder(before.flowType, before.choices));
+    replay(() => false, backLimit(counts, current));
+  }, [journey, replay, resetDemo, resetPaForm]);
 
   return { toPhase, back };
 }
