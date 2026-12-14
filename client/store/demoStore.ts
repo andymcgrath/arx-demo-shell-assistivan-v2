@@ -26,7 +26,7 @@ import { persist, createJSONStorage } from "zustand/middleware";
 import { resetCurrentWorkflowActor } from "../engine/actorSingleton";
 import { BRAND, DEFAULT_DEMO, DEFAULT_FLOW, findDemo, isFlowEnabled } from "@/brand";
 import type { BrandDemo, ViewId } from "@/brand/schema";
-import { resolveView, viewFromSearch } from "@/shell/view";
+import { allowedViews, resolveView } from "@/shell/view";
 
 // ── Re-exports so existing portal imports keep working ────────────────────────
 
@@ -180,11 +180,8 @@ export interface DemoActions {
 
 export type DemoStore = DemoState & DemoActions;
 
-/** `?view=` from the URL, when there is one. */
-const viewFromUrl = (): ViewId | undefined => (typeof window === "undefined" ? undefined : viewFromSearch(window.location.search));
-
 export const SEED: DemoState = {
-  view: resolveView({ enabledViews: BRAND.enabledViews, param: viewFromUrl(), pinned: DEFAULT_DEMO.view }),
+  view: resolveView({ enabledViews: BRAND.enabledViews, pinned: DEFAULT_DEMO.view }),
   flowType: DEFAULT_FLOW,
   demoId: DEFAULT_DEMO.id,
   enrollmentFormTabOpen: false,
@@ -201,8 +198,8 @@ export const useDemoStore = create<DemoStore>()(
       ...SEED,
 
       setView(view): void {
-        // The toggle only offers enabled views. Ignore anything else.
-        if (resolveView({ enabledViews: BRAND.enabledViews, param: view }) === view) set({ view });
+        // The switch only offers enabled views. Ignore anything else.
+        if (allowedViews(BRAND.enabledViews).includes(view)) set({ view });
       },
 
       markUndo(): void {
@@ -257,11 +254,10 @@ export const useDemoStore = create<DemoStore>()(
         if (!demo || demo.flow !== merged.flowType) {
           merged.demoId = (BRAND.demos.find((d) => d.flow === merged.flowType) ?? DEFAULT_DEMO).id;
         }
-        // A saved view this brand does not enable falls back. `?view=` beats the saved one. A session saved before
-        // views existed has none and takes the demo's pin or the brand's first view.
+        // A saved view this brand does not enable falls back. A session saved before views existed has none and takes the
+        // demo's pin or the brand's first view.
         merged.view = resolveView({
           enabledViews: BRAND.enabledViews,
-          param: viewFromUrl(),
           stored: (persisted as Partial<DemoStore> | undefined)?.view,
           pinned: findDemo(merged.demoId)?.view,
         });

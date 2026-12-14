@@ -3,7 +3,7 @@ import path from "node:path";
 import { listBrandSlugs, resolveBrand } from "@/brand/resolve";
 import type { BrandDemo, ViewId } from "@/brand/schema";
 import { getPortals } from "@/shell/portals";
-import { filterPortals, resolveView, shellPolicy, viewFromSearch } from "@/shell/view";
+import { filterPortals, resolveView, shellPolicy } from "@/shell/view";
 
 /**
  * The view matrix. A view is shell state, so every demo of every brand inherits the patient view with no demo of its own.
@@ -21,8 +21,9 @@ describe("the patient view, for every demo of every brand", () => {
   });
 
   for (const { slug, brand, demo } of matrix) {
-    it(`${slug} / ${demo.id}: ?view=patient opens it, and the shell shows the patient portal alone`, () => {
-      const view = resolveView({ enabledViews: brand.enabledViews, param: viewFromSearch("?view=patient"), pinned: demo.view });
+    it(`${slug} / ${demo.id}: the switch opens the patient view, and the shell shows the patient portal alone`, () => {
+      // The switch saves the patient view in the session. It wins over the demo's pin, whatever the demo is.
+      const view = resolveView({ enabledViews: brand.enabledViews, stored: "patient", pinned: demo.view });
       expect(view).toBe("patient");
       const policy = shellPolicy(view);
       expect(filterPortals(getPortals(demo.flow, demo.choices), policy).map((p) => p.id)).toEqual(["patient"]);
@@ -41,21 +42,14 @@ describe("the patient view, for every demo of every brand", () => {
 
 describe("which view wins", () => {
   for (const { slug, brand } of brands) {
-    it(`${slug}: ?view=patient beats a saved view, and an un-enabled view falls back`, () => {
-      const param = viewFromSearch("?view=patient");
-      // The URL beats the saved view and the demo's pin.
-      expect(resolveView({ enabledViews: brand.enabledViews, param, stored: "full", pinned: "full" })).toBe("patient");
-      // The saved view beats the pin when there is no URL.
+    it(`${slug}: the saved view beats the demo's pin, and an un-enabled view falls back`, () => {
+      // The saved view (the switch) beats the pin, both ways.
       expect(resolveView({ enabledViews: brand.enabledViews, stored: "patient", pinned: "full" })).toBe("patient");
-      // A brand that does not enable the patient view ignores the URL and a saved patient view.
-      expect(resolveView({ enabledViews: ["full"], param, stored: "patient", pinned: "patient" })).toBe("full");
+      expect(resolveView({ enabledViews: brand.enabledViews, stored: "full", pinned: "patient" })).toBe("full");
+      // A brand that does not enable the patient view ignores a saved patient view and a pin to it.
+      expect(resolveView({ enabledViews: ["full"], stored: "patient", pinned: "patient" })).toBe("full");
       // A brand that enables the patient view alone opens in it, whatever else asks.
       expect(resolveView({ enabledViews: ["patient"], stored: "full", pinned: "full" })).toBe("patient");
     });
   }
-
-  it("ignores an unknown ?view= and falls back to the brand's first view", () => {
-    expect(viewFromSearch("?view=kiosk")).toBeUndefined();
-    expect(resolveView({ enabledViews: ["full", "patient"], param: viewFromSearch("?view=kiosk") })).toBe("full");
-  });
 });

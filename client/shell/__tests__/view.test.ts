@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allowedViews, filterPortals, resolveView, shellPolicy, showViewToggle, toggleOptions, viewFromSearch, viewProblems } from "@/shell/view";
+import { allowedViews, filterPortals, resolveView, shellPolicy, showViewToggle, toggleOptions, viewProblems } from "@/shell/view";
 
 describe("allowed views and the toggle", () => {
   it("gives a brand without enabledViews the full view and no toggle", () => {
@@ -14,15 +14,6 @@ describe("allowed views and the toggle", () => {
   });
 });
 
-describe("?view=", () => {
-  it("reads a known view and ignores anything else", () => {
-    expect(viewFromSearch("?view=patient")).toBe("patient");
-    expect(viewFromSearch("?a=1&view=full")).toBe("full");
-    expect(viewFromSearch("?view=admin")).toBeUndefined();
-    expect(viewFromSearch("")).toBeUndefined();
-  });
-});
-
 describe("resolveView", () => {
   const both = ["full", "patient"] as const;
 
@@ -32,16 +23,15 @@ describe("resolveView", () => {
     expect(resolveView({ enabledViews: ["patient"] })).toBe("patient");
   });
 
-  it("prefers the URL, then the saved view, then the demo's pin", () => {
-    expect(resolveView({ enabledViews: both, param: "patient", stored: "full", pinned: "full" })).toBe("patient");
+  it("prefers the saved view, then the demo's pin", () => {
+    expect(resolveView({ enabledViews: both, stored: "full", pinned: "patient" })).toBe("full");
     expect(resolveView({ enabledViews: both, stored: "patient", pinned: "full" })).toBe("patient");
     expect(resolveView({ enabledViews: both, pinned: "patient" })).toBe("patient");
   });
 
   it("never picks a view the brand does not enable", () => {
-    expect(resolveView({ enabledViews: undefined, param: "patient", stored: "patient", pinned: "patient" })).toBe("full");
-    expect(resolveView({ enabledViews: ["patient"], param: "full", stored: "full" })).toBe("patient");
-    expect(resolveView({ enabledViews: both, param: "patient" , stored: "full" })).toBe("patient");
+    expect(resolveView({ enabledViews: undefined, stored: "patient", pinned: "patient" })).toBe("full");
+    expect(resolveView({ enabledViews: ["patient"], stored: "full" })).toBe("patient");
   });
 });
 

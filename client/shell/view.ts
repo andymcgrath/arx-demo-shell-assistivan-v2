@@ -14,31 +14,23 @@ export function allowedViews(enabledViews: readonly ViewId[] | undefined): reado
   return enabledViews && enabledViews.length > 0 ? enabledViews : ["full"];
 }
 
-/** The Full / Patient toggle shows only when a brand lists more than one view. */
+/** The Patient view switch shows only when a brand lists more than one view. */
 export function showViewToggle(enabledViews: readonly ViewId[] | undefined): boolean {
   return allowedViews(enabledViews).length > 1;
 }
 
-/** The view named by `?view=` in a query string, or undefined when it names none. */
-export function viewFromSearch(search: string): ViewId | undefined {
-  const value = new URLSearchParams(search).get("view");
-  return isViewId(value) ? value : undefined;
-}
-
 interface ResolveInput {
   enabledViews: readonly ViewId[] | undefined;
-  /** `?view=` from the URL. */
-  param?: ViewId;
-  /** The view saved in the session. */
+  /** The view saved in the session (the header switch writes it). */
   stored?: ViewId;
   /** The `view` the selected demo pins. */
   pinned?: ViewId;
 }
 
-/** Picks the view to start in: the URL, then the saved one, then the demo's pin, then the brand's first view. Only an enabled view wins. */
-export function resolveView({ enabledViews, param, stored, pinned }: ResolveInput): ViewId {
+/** Picks the view to start in: the saved one, then the demo's pin, then the brand's first view. Only an enabled view wins. */
+export function resolveView({ enabledViews, stored, pinned }: ResolveInput): ViewId {
   const allowed = allowedViews(enabledViews);
-  for (const candidate of [param, stored, pinned]) {
+  for (const candidate of [stored, pinned]) {
     if (candidate && allowed.includes(candidate)) return candidate;
   }
   return allowed[0];
@@ -100,7 +92,7 @@ export interface ToggleOption {
 
 const VIEW_LABELS: Record<ViewId, string> = { full: "Full", patient: "Patient" };
 
-/** The header toggle's buttons, or null when the brand does not offer a choice of views. */
+/** The header switch's views, or null when the brand does not offer a choice of views. */
 export function toggleOptions(view: ViewId, enabledViews: readonly ViewId[] | undefined): ToggleOption[] | null {
   if (!showViewToggle(enabledViews)) return null;
   return allowedViews(enabledViews).map((id) => ({ id, label: VIEW_LABELS[id], active: id === view }));

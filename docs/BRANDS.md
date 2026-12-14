@@ -174,7 +174,7 @@ The build merges it over the parent. Objects merge field by field. Arrays and va
 
 ## Views
 
-`enabledViews` lists the views a brand allows: `"full"` (the salesperson's view) and `"patient"` (the patient's phone alone, for the client to drive). Every brand sets `["full", "patient"]`, so every demo opens in either view from the header toggle or `?view=patient`. A brand left without the field gets `full` only, and no toggle. A brand that extends another takes its parent's list, so Hikma, Lilly, and RyzUp inherit Assistivan's. Set it again in a child only to change it. The brand test checks both rules. A demo may pin one view with `view`. None does yet.
+`enabledViews` lists the views a brand allows: `"full"` (the salesperson's view) and `"patient"` (the patient's phone alone, for the client to drive). Every brand sets `["full", "patient"]`, so every demo opens in either view from the "Patient view" switch in the header. The switch saves the choice for the session. There is no URL parameter for it. A brand left without the field gets `full` only, and no toggle. A brand that extends another takes its parent's list, so Hikma, Lilly, and RyzUp inherit Assistivan's. Set it again in a child only to change it. The brand test checks both rules. A demo may pin one view with `view`. None does yet.
 
 ## Images stay with their client
 

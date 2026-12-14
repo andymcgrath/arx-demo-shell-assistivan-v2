@@ -71,7 +71,7 @@ describe("shell header, brand without enabledViews", () => {
     expect(tabs).toContain("Patient");
     expect(tabs.length).toBeGreaterThan(2);
     expect(layoutButtons(container).every(Boolean)).toBe(true);
-    expect(screen.queryByRole("group", { name: "View" })).toBeNull();
+    expect(screen.queryByRole("switch", { name: "Patient view" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Trigger/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Presenter/ })).toBeNull();
     // No phase rail, and the header keeps its step bar.
@@ -87,7 +87,7 @@ describe("shell header, brand that enables both views", () => {
 
   it("shows the toggle in the full view, with every tab", async () => {
     const { container } = await mountShell("full");
-    expect(screen.getByRole("group", { name: "View" })).toBeTruthy();
+    expect(screen.getByRole("switch", { name: "Patient view" }).getAttribute("aria-checked")).toBe("false");
     expect(tabLabels(header(container).querySelector("nav") as HTMLElement)).toContain("HUB / CRM");
     expect(layoutButtons(container).every(Boolean)).toBe(true);
     expect(screen.queryByRole("button", { name: /Trigger/ })).toBeNull();
@@ -99,7 +99,7 @@ describe("shell header, brand that enables both views", () => {
     const { container } = await mountShell("patient");
     expect(onlyPatient(container)).toBe(true);
     expect(layoutButtons(container).some(Boolean)).toBe(false);
-    expect(screen.getByRole("group", { name: "View" })).toBeTruthy();
+    expect(screen.getByRole("switch", { name: "Patient view" }).getAttribute("aria-checked")).toBe("true");
     // The client drives it with the phase rail. The Trigger panel is a presenter tool, off until switched on.
     expect(screen.getByRole("complementary", { name: "Your journey" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Trigger/ })).toBeNull();
@@ -115,9 +115,9 @@ describe("shell header, brand that enables both views", () => {
     const { container } = await mountShell("full");
     const { getWorkflowActor } = await import("@/engine/actorSingleton");
     const before = JSON.stringify((getWorkflowActor().getSnapshot().context as any).workflowData);
-    fireEvent.click(within(screen.getByRole("group", { name: "View" })).getByText("Patient"));
+    fireEvent.click(screen.getByRole("switch", { name: "Patient view" }));
     expect(onlyPatient(container)).toBe(true);
-    fireEvent.click(within(screen.getByRole("group", { name: "View" })).getByText("Full"));
+    fireEvent.click(screen.getByRole("switch", { name: "Patient view" }));
     expect(tabLabels(header(container).querySelector("nav") as HTMLElement)).toContain("HUB / CRM");
     expect(JSON.stringify((getWorkflowActor().getSnapshot().context as any).workflowData)).toBe(before);
   });
@@ -125,7 +125,7 @@ describe("shell header, brand that enables both views", () => {
   it("puts the toggle right beside the demo picker", async () => {
     const { container } = await mountShell("full");
     const picker = header(container).querySelector("select") as HTMLElement;
-    const toggle = screen.getByRole("group", { name: "View" });
+    const toggle = screen.getByRole("switch", { name: "Patient view" });
     expect(picker.parentElement?.nextElementSibling).toBe(toggle);
   });
 
@@ -161,10 +161,10 @@ describe("shell header, brand that enables both views", () => {
     getWorkflowActor().send({ type: "REFERRAL_RECEIVED" } as any);
     // The full view has the CRM and the other apps to show the work, so it has no panel.
     expect(screen.queryByRole("complementary", { name: "Behind the scenes" })).toBeNull();
-    fireEvent.click(within(screen.getByRole("group", { name: "View" })).getByText("Patient"));
+    fireEvent.click(screen.getByRole("switch", { name: "Patient view" }));
     const panel = screen.getByRole("complementary", { name: "Behind the scenes" });
     expect(within(panel).getByRole("heading").textContent).toBe("Enrollment");
-    fireEvent.click(within(screen.getByRole("group", { name: "View" })).getByText("Full"));
+    fireEvent.click(screen.getByRole("switch", { name: "Patient view" }));
     expect(screen.queryByRole("complementary", { name: "Behind the scenes" })).toBeNull();
   });
 });
