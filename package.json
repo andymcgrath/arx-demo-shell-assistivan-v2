@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "vite --port 8080",
     "build:client": "vite build",
-    "test": "vitest --run",
+    "test": "vitest --run --maxWorkers=4",
     "format.fix": "prettier --write .",
     "typecheck": "tsc",
     "typecheck:ratchet": "node scripts/typecheck-ratchet.mjs",
