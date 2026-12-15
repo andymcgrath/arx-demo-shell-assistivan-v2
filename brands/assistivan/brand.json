@@ -321,5 +321,54 @@
       "brand": "#007178"
     }
   },
-  "chatbotIcon": "https://cdn.builder.io/api/v1/image/assets%2F4c828a6b97e546bc967a796675ca457e%2Fcd6e286159a142f4ba939dc20997b2da"
+  "chatbotIcon": "https://cdn.builder.io/api/v1/image/assets%2F4c828a6b97e546bc967a796675ca457e%2Fcd6e286159a142f4ba939dc20997b2da",
+  "hcpSite": {
+    "programName": "CoAssist",
+    "headline": "The CoAssist Program can help patients access {drug}",
+    "intro": "Prescription and patient support, from enrollment to the first fill.",
+    "support": {
+      "headline": "Support at every step, right from the start",
+      "intro": "Meet the dedicated CoAssist team available to assist your patients and your practice.",
+      "roles": [
+        {
+          "title": "Patient Navigator",
+          "body": "Guides patients and practices through enrollment and the first fill."
+        },
+        {
+          "title": "Case Manager",
+          "body": "Coordinates insurance coverage, prior authorization and financial assistance."
+        }
+      ]
+    },
+    "services": [
+      {
+        "id": "program_enrollment",
+        "title": "CoAssist Enrollment",
+        "description": "Enroll your patient in the prescription and patient support program, with the Rx and your certification.",
+        "enabled": true
+      },
+      {
+        "id": "copay",
+        "title": "Copay Enrollment",
+        "description": "Helps commercially insured, eligible patients with out-of-pocket cost.",
+        "enabled": false
+      },
+      {
+        "id": "upload_docs",
+        "title": "Upload Documentation",
+        "description": "Upload documentation for program enrollment or sharing with the patient's Case Manager.",
+        "enabled": false
+      }
+    ],
+    "diagnoses": [
+      {
+        "code": "E11.9",
+        "label": "Type 2 diabetes mellitus without complications"
+      }
+    ],
+    "strengths": [
+      "0.8 mg"
+    ],
+    "submitted": "The enrollment is submitted. {patient} is receiving a text message to review and consent."
+  }
 }
