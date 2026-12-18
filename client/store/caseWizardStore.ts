@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
+import { BRAND } from "@/brand";
 import { PATIENT_SEED } from "./patientStore";
 
 /**
@@ -98,9 +99,16 @@ export function prescriberNameById(id: string) {
 // drug name changes. Entries [1]-[3] are stable decoys.
 const ACTIVE_MEDICATION_OPTION = `${PATIENT_SEED.drugName} ${PATIENT_SEED.dosageForm} 100 EA NDC 123456789`;
 
+// Entry [1] is the brand's `program.secondProduct` when it sets one. Otherwise it stays the decoy.
+const DECOY_SECOND_OPTION = "Assistimab 40MG/ML SUBCUTANEOUS SOLN PREF SRY 1ML";
+const SECOND_PRODUCT = BRAND.program.secondProduct;
+const SECOND_MEDICATION_OPTION = SECOND_PRODUCT
+  ? `${SECOND_PRODUCT.name} ${SECOND_PRODUCT.dosageForm} 1 EA NDC 123456789`
+  : DECOY_SECOND_OPTION;
+
 export const MEDICATION_OPTIONS = [
   ACTIVE_MEDICATION_OPTION,
-  "Assistimab 40MG/ML SUBCUTANEOUS SOLN PREF SRY 1ML",
+  SECOND_MEDICATION_OPTION,
   "Ramoni 20MG ORAL TABLET 30 EA",
   "Voloxivan 5MG/ML INJECTION 10ML VIAL",
 ];
@@ -111,7 +119,7 @@ export const MEDICATION_OPTIONS = [
 // blank for the user to look up manually.
 export const MEDICATION_CODES: Record<string, { jcode: string; cptCode: string }> = {
   [ACTIVE_MEDICATION_OPTION]: { jcode: "J8499", cptCode: "99070" },
-  "Assistimab 40MG/ML SUBCUTANEOUS SOLN PREF SRY 1ML": { jcode: "J3590", cptCode: "96401" },
+  [SECOND_MEDICATION_OPTION]: { jcode: SECOND_PRODUCT?.jcode ?? "J3590", cptCode: SECOND_PRODUCT?.cptCode ?? "96401" },
   "Ramoni 20MG ORAL TABLET 30 EA": { jcode: "J8499", cptCode: "99070" },
   "Voloxivan 5MG/ML INJECTION 10ML VIAL": { jcode: "J3490", cptCode: "96413" },
 };

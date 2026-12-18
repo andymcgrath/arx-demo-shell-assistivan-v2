@@ -2016,7 +2016,9 @@ function CoaProviderExperience({
 // this demo (CRM/iAssist medication cards) where they exist. First entry is
 // the demo's active/branded product — tracks PATIENT_SEED.drugName (which
 // itself tracks the Branding Admin screen); the rest are stable decoys.
-const MEDICATION_MOST_COMMON = [PATIENT_SEED.drugName, "Assistimab", "Ramoni", "Voloxivan"];
+// The decoy second drug, or the brand's `program.secondProduct` when it sets one.
+const SECOND_DRUG = BRAND.program.secondProduct?.name ?? "Assistimab";
+const MEDICATION_MOST_COMMON = [PATIENT_SEED.drugName, SECOND_DRUG, "Ramoni", "Voloxivan"];
 const MEDICATION_OTHERS = ["Aficamten", "Assistivox", "Kelvara", "Nolrivex", "Zylodine"];
 
 function MedicationOption({
@@ -2454,7 +2456,7 @@ const PATIENTS: PatientRow[] = [
     name: "Bob Smith",
     dob: "DOB 04/10/1950",
     address: "2200 North Creek Pwky Orlando, FL 50000",
-    medication: "Assistimab",
+    medication: SECOND_DRUG,
     status: "Finish Draft",
     statusColor: "warning",
   },
@@ -2472,7 +2474,7 @@ const PATIENTS: PatientRow[] = [
     name: "Edward Sanders",
     dob: "DOB 04/10/1950",
     address: "4905 100th St. Orlando, FL 50000",
-    medication: "Assistimab",
+    medication: SECOND_DRUG,
     status: "Finish Draft",
     statusColor: "warning",
   },
@@ -2508,7 +2510,7 @@ const PATIENTS: PatientRow[] = [
     name: "Donna Rossman",
     dob: "DOB 04/10/1950",
     address: "80012 Mulberry Ave. #1009 Orlando, FL 50000",
-    medication: "Assistimab",
+    medication: SECOND_DRUG,
     status: "Complete",
     statusColor: "success",
   },
@@ -2516,8 +2518,8 @@ const PATIENTS: PatientRow[] = [
 
 const RENEWALS: RenewalItem[] = [
   { id: "1", patient: "Teri Hatcher", reach: "Reauth: Volixivan", date: 28, month: "APR" },
-  { id: "2", patient: "Dennis Johnson", reach: "Reauth: Assistimab", date: 29, month: "APR" },
-  { id: "3", patient: "Mitch Gruemmer", reach: "Reauth: Assistimab", date: 2, month: "MAY" },
+  { id: "2", patient: "Dennis Johnson", reach: `Reauth: ${SECOND_DRUG}`, date: 29, month: "APR" },
+  { id: "3", patient: "Mitch Gruemmer", reach: `Reauth: ${SECOND_DRUG}`, date: 2, month: "MAY" },
   { id: "4", patient: "Betty White", reach: "Reauth: Ramoni", date: 10, month: "MAY" },
   { id: "5", patient: "Nancy Blank", reach: "Reauth: Ramoni", date: 12, month: "MAY" },
   { id: "6", patient: "Steve Brown", reach: "Reauth: Ramoni", date: 13, month: "MAY" },
@@ -2526,7 +2528,7 @@ const RENEWALS: RenewalItem[] = [
 
 const MEDICATIONS = [
   { name: PATIENT_SEED.drugName, action: "Start" },
-  { name: "Assistimab", action: "Start" },
+  { name: SECOND_DRUG, action: "Start" },
   { name: "Assistivox", action: "Start" },
 ];
 
@@ -3111,7 +3113,7 @@ export default function ProviderPortal() {
       },
       {
         name: "Sarah Mitchell",
-        rxName: "Assistimab Prior Authorization",
+        rxName: `${SECOND_DRUG} Prior Authorization`,
         timestamp: "Submitted Yesterday",
         status: "Approved",
         statusColor: "#D1E7F5",
@@ -3135,7 +3137,7 @@ export default function ProviderPortal() {
       },
       {
         name: "David Chen",
-        rxName: "Assistimab Prior Authorization",
+        rxName: `${SECOND_DRUG} Prior Authorization`,
         timestamp: "Submitted 4 days ago",
         status: "Denied",
         statusColor: "#FEE2E2",

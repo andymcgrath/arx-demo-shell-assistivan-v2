@@ -17,7 +17,10 @@
       "recipe": {
         "forks": ["bi", "pa", "appeal"],
         "modules": [
-          { "id": "enrollment", "props": { "capture": ["signature", "upload_insurance"] } },
+          {
+            "id": "enrollment",
+            "props": { "capture": ["signature", "upload_insurance"] }
+          },
           { "id": "pharmacy_selection", "props": { "variant": "prescriber" } },
           { "id": "prior_authorization", "props": { "variant": "apa" } },
           { "id": "pa_notification" },
@@ -43,7 +46,10 @@
         "intake": "fax",
         "forks": ["bi", "pa", "appeal"],
         "modules": [
-          { "id": "enrollment", "props": { "capture": ["signature", "upload_insurance"] } },
+          {
+            "id": "enrollment",
+            "props": { "capture": ["signature", "upload_insurance"] }
+          },
           { "id": "pharmacy_selection", "props": { "variant": "prescriber" } },
           { "id": "prior_authorization", "props": { "variant": "apa" } },
           { "id": "pa_notification" },
@@ -115,9 +121,7 @@
     "drugDisplayName": "Obefazimod (microRNA-124 Enhancer)",
     "description": "Once daily",
     "dosageForm": "Capsule",
-    "dosages": [
-      "25 mg"
-    ],
+    "dosages": ["25 mg"],
     "copayOffer": {
       "price": "$0",
       "unit": "30 capsules / 30 days",
@@ -225,9 +229,7 @@
         "label": "Ulcerative colitis, unspecified, without complications"
       }
     ],
-    "strengths": [
-      "25 mg"
-    ],
+    "strengths": ["25 mg"],
     "submitted": "The enrollment is submitted. {patient} is receiving a text message to review and consent.",
     "submittedLink": "Thank you for submitting {patient}'s referral to the {drug} Patient Assistance Program. The patient will get a link to finish their income verification and complete enrollment from their own portal."
   }

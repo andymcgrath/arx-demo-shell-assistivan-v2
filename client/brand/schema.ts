@@ -93,9 +93,9 @@ export interface BrandIndication {
   /** The code's official description. */
   icd10Label: string;
   /** Prefills "Current Treatment Plan" on the PA. */
-  currentTreatment: string;
-  /** Prefills "Reason for Prescribing" on the PA. `{drug}` becomes the drug display name. */
-  rationale: string;
+  currentTreatment?: string;
+  /** Prefills "Reason for Prescribing" on the PA. `{drug}` becomes the drug display name. Optional. */
+  rationale?: string;
 }
 
 /** The copy and lists for the HCP enrollment web page (the `CoA_HCP_Enroll` scenario). Optional. */
@@ -180,6 +180,11 @@ export interface BrandConfig {
     paQuestions?: string[];
     /** The product's NDC, shown on the PA form's medication row. Optional. A brand with none shows the drug name only. */
     ndc?: string;
+    /**
+     * A second product the client sells. It replaces the second decoy drug in the iAssist "Commonly Prescribed" row and
+     * the medication list. Optional. A brand with none keeps the decoy. `jcode` and `cptCode` prefill the billing codes.
+     */
+    secondProduct?: { name: string; dosageForm: string; jcode?: string; cptCode?: string };
     transferPartner?: { name: string; address?: string; city?: string; state?: string; zip?: string; phone?: string };
     /**
      * The copay program's offer, shown on the PES site's Benefit Pricing step. Optional. A brand with none skips that step.
