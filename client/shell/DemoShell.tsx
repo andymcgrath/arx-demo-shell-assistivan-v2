@@ -24,6 +24,7 @@ import { useDemoStore, type FlowType } from "@/store/demoStore";
 import { usePatientStore } from "@/store/patientStore";
 import { usePresPapStore } from "@/store/presPapStore";
 import { usePaFormStore } from "@/store/paFormStore";
+import { clearCaseSession } from "@/store/caseSession";
 import { useRulesPortalStore } from "@/store/rulesPortalStore";
 import { usePersonaState, useWorkflowActor } from "@/engine/WorkflowProvider";
 import { getWorkflowActor, switchWorkflow, resetAllWorkflowSnapshots, getActiveFlowType } from "@/engine/actorSingleton";
@@ -37,20 +38,18 @@ import { cn } from "@/lib/utils";
 import { DEMO_OPTIONS } from "./flowOptions";
 import { stepBarModel } from "./stepBar";
 import { applyDemoChoices, startDemo } from "./demos";
+import { stageList } from "./stageJump";
+import { useStageJump } from "./useStageJump";
+import { useShellView, useSkin } from "./skin";
+import { filterPortals } from "./view";
+import ViewToggle from "./ViewToggle";
 import { usePatientToastStore } from "@/store/patientToastStore";
-import { coassistStageEvents, type CoassistLadderFlow } from "./coassistLadders";
-import { forkStageList } from "@/engine/workflow/forks";
 import { webIsDesktopSite } from "@/portals/web/hcp/desktop";
-import { audienceOf, biForkFor } from "@/workflows/coassist/forks";
+import { audienceOf } from "@/workflows/coassist/forks";
 import { entryOf } from "@/workflows/standard/forks";
 import HcpSite from "@/portals/web/hcp/HcpSite";
 import { scenarioFacts } from "@/workflows/scenarioFacts";
 import { scenarioFor } from "@/workflows/scenarios";
-import { iassistStageEvents, type IassistLadderFlow } from "./iassistLadders";
-import { scenarioHasModule } from "@/workflows/scenarios";
-import { isTransferScenario, transferStageEvents, TRANSFER_STAGE_LABELS } from "./transferLadders";
-import { isBuyAndBillScenario, buyAndBillStageEvents, BUY_AND_BILL_STAGE_LABELS, isFreeDrugScenario, freeDrugStageEvents, FREE_DRUG_STAGE_LABELS } from "./buyAndBillLadders";
-import { faxStageEvents } from "./faxLadders";
 import { PERSONAS, PersonaChip } from "./personas";
 import { withTriageLabel } from "@/workflows/vocabulary";
 
@@ -68,197 +67,7 @@ import IAssistPortal from "@/portals/iassist/index";
 import RulesPortal from "@/portals/rules/index";
 import WebPortal from "@/portals/web/index";
 import GatewayPortal from "@/portals/gateway/index";
-
-export type PortalId = "crm" | "client" | "patient" | "analytics" | "insights" | "field" | "provider" | "iassist" | "rules" | "web" | "gateway";
-
-// NOTE: the iAssist portal tab's URL slug is "iassist-hub", NOT "iassist".
-// "/iassist" is a separate, pre-existing top-level deep-link route (see
-// IAssistRedirect in App.tsx) that selects the iAssist flow and redirects
-// here. If this slug were "iassist" it would collide with that route — any
-// navigate("/iassist") from the tab/dropdown/reset below would get
-// intercepted by App.tsx's <Route path="/iassist"> before ever reaching
-// DemoShell, permanently bouncing back through IAssistRedirect instead of
-// rendering the portal (this is exactly what caused the iAssist tab to
-// "reload to HUB" when clicked).
-export const PORTAL_SLUG: Record<PortalId, string> = {
-  crm: "hub",
-  client: "client",
-  patient: "patient",
-  analytics: "analytics",
-  insights: "insights",
-  field: "field",
-  provider: "provider",
-  iassist: "iassist-hub",
-  rules: "rules",
-  web: "web",
-  gateway: "gateway",
-};
-
-const SLUG_TO_PORTAL: Record<string, PortalId> = {
-  hub: "crm",
-  client: "client",
-  patient: "patient",
-  analytics: "analytics",
-  insights: "insights",
-  field: "field",
-  provider: "provider",
-  "iassist-hub": "iassist",
-  rules: "rules",
-  web: "web",
-  gateway: "gateway",
-};
-
-/**
- * Canonical opening screen per workflow — single source of truth.
- * Used both when switching to a flow (dropdown) and when resetting while on
- * that flow, so the two always agree. Previously this was two independent,
- * inconsistent one-offs: a CoA_DTP-only check in the flow dropdown's
- * onChange, and a hardcoded "/provider" redirect for iAssist in App.tsx's
- * IAssistRedirect (which only fired via the /iassist deep link, not the
- * dropdown). Update this map — not scattered `if (flowType === ...)`
- * checks — if a workflow's starting portal ever needs to change.
- */
-export const FLOW_START_PORTAL: Record<FlowType, PortalId> = {
-  Fax_QS_PA_Approved: "crm",
-  Fax_PAP_Audit: "crm",
-  CoA_DTP: "provider",
-  // CoA_Copay (WF4) is currently a direct copy of CoA_DTP (WF3) — same
-  // starting portal, see coaCopay.ts.
-  CoA_Copay: "provider",
-  // CoA_Web_Copay: a client-managed web page starts the case (source `web`). There is no provider or CRM.
-  CoA_Web_Copay: "web",
-  // CoA_HCP_Enroll: the client's HCP web page starts the case (source `web`). No CRM.
-  CoA_HCP_Enroll: "web",
-  // CoA_Web_PAP: the client's web page starts the case (source `web`). No CRM.
-  CoA_Web_PAP: "web",
-  // CoA_Web_HCP_Patient: the client's web page starts the case (source `web`), with the CRM.
-  CoA_Web_HCP_Patient: "provider",
-  // CoA_Coverage (medical-benefit coverage, no PA/pricing/fulfillment) — same starting
-  // portal as CoA_DTP/CoA_Copay, see workflows/coassist/.
-  CoA_Coverage: "provider",
-  CoA_Medical_Transfer: "provider",
-  CoA_PAP: "provider",
-  CoA_APA_Specialty: "provider",
-  CoA_APA_Assistance: "provider",
-  // "provider" is hidden for iAssist flows (see getPortals below) — the
-  // dedicated "iassist" tab is this flow's dashboard/home, so that's what
-  // switching to this flow, resetting it, or deep-linking via /iassist
-  // should land on.
-  iAssist_PA_Approved: "iassist",
-  // iAssist_PAP (WF5) is a structural clone of WF4 — same starting portal.
-  iAssist_PAP: "iassist",
-  iAssist_Medical_Transfer: "iassist",
-  iAssist_Buy_And_Bill: "iassist",
-  iAssist_Buy_And_Bill_PAP: "iassist",
-  // WF6's shared patient/provider web experience starts on the provider
-  // portal's own home screen (PesHome) — the provider is the one who starts
-  // a referral, and the role-selection home screen routes from there.
-  PrES_PAP: "provider",
-};
-
-/**
- * The tab a flow opens on. A fax case starts in the CRM, like the Standard flow, even when its scenario is an eRx one that
- * starts in the EHR: the demo's intake decides (see `DemoRecipe.intake`). Every other flow opens where FLOW_START_PORTAL says.
- */
-export function startPortalFor(flowType: FlowType, choices?: Record<string, string>): PortalId {
-  // PrES, an extra entry point on the Standard flow: the HCP enrolls on the engagement site, which is the Provider tab.
-  if (scenarioFacts(flowType).hasEngagementEntry && entryOf({ choices: choices ?? {} }) === "pres") return "provider";
-  if (scenarioFor(flowType)?.intake === "fax") return "crm";
-  // The two-site scenario (PrES then PES): a patient-start demo opens on the PES site, which is the Patient tab.
-  if (scenarioFacts(flowType).isPesSite && audienceOf({ choices: choices ?? {} }) === "patient") return "patient";
-  return FLOW_START_PORTAL[flowType];
-}
-
-function getProviderPortalLabel(flowType: string): string {
-  return "Provider";
-}
-
-// Nav tab order (and the per-panel portal-selector dropdown order, which
-// reuses this same list via getPortals) — Workforce (analytics) intentionally
-// sits after Field now, for every workflow, per request. "insights" (tab
-// label "Analytics") is a newer, separate placeholder tab — sits directly to
-// the left of Workforce, visible in every workflow.
-const PORTALS_BASE: { id: PortalId; color: string }[] = [
-  // Every tab has its own hue. No two tabs share a color, so the persona color tells panels apart.
-  // The client's web page and the gateway view exist only in a web-source scenario (see getPortals).
-  { id: "web",       color: "#e11d48" },
-  { id: "crm",       color: "#0176d3" },
-  // "Client" — a straight duplicate of the HUB/CRM tab (same portal
-  // component, same shared workflow state), placed directly to its right.
-  // Kept as its own PortalId/component (see client/portals/client/) rather
-  // than reusing CrmPortal directly, so it can diverge later without
-  // touching the original HUB/CRM tab.
-  { id: "client",    color: "#0ea5e9" },
-  { id: "patient",   color: "#16a34a" },
-  { id: "gateway",   color: "#475569" },
-  { id: "provider",  color: "#7c3aed" },
-  { id: "iassist",   color: "#d97706" },
-  { id: "field",     color: "#14b8a6" },
-  // The "insights" tab (label "Analytics") is suppressed until it is implemented. Its portal
-  // component and slug stay, so restoring it means adding the entry back here.
-  { id: "analytics", color: "#65a30d" },
-  // "Product Mgmt" / Action Factory demo. Visible in every workflow (no flowType-based filtering below).
-  { id: "rules",     color: "#c026d3" },
-];
-
-function getPortals(flowType: string, choices?: Record<string, string>) {
-  // Covers both WF4 (iAssist_PA_Approved) and WF5 (iAssist_PAP) — the latter
-  // is a structural clone of the former, same tab layout.
-  const { isIassistSource: isIAssistFlow, isFaxPap: isPapFlow, isWebSource, isHcpEnrollment, hasWebCrm, isPesSite } = scenarioFacts(flowType);
-  const hiddenTabs = scenarioFor(flowType)?.recipe?.hideTabs ?? [];
-  // Deliberately scoped to WF2 only (not PrES_PAP/WF5) — WF5 has its own
-  // provider-facing PrES intake placeholder (see provider/index.tsx's
-  // PresPapProviderExperience) and needs the tab visible, unlike WF2 which
-  // has no provider screen at all.
-
-  return PORTALS_BASE.filter(p => {
-    // A web-source scenario starts on the client's web page and calls AssistRx through the gateway. The client owns the
-    // CRM, so the HUB/CRM, Client, Provider, and Rules tabs are hidden. Every other scenario hides the web and gateway tabs.
-    // The gateway view shows ABV and APA calls. An HCP enrollment makes neither, so it has no gateway tab.
-    if (p.id === "gateway") return isWebSource && !isHcpEnrollment && !hasWebCrm;
-    if (hiddenTabs.includes(p.id)) return false;
-    // The PES site scenario has two web sites, as the default PrES PAP does: the PrES site on the Provider tab and the PES site on
-    // the Patient tab. It has no separate web tab.
-    if (p.id === "web") return isWebSource && !isPesSite;
-    if (isWebSource && !isPesSite && p.id === "provider") return false;
-    // A patient-start demo has no HCP, so the PrES site (the Provider tab) has no part in it.
-    if (isPesSite && p.id === "provider" && audienceOf({ choices: choices ?? {} }) === "patient") return false;
-    if (isWebSource && !hasWebCrm && (p.id === "crm" || p.id === "client" || p.id === "rules")) return false;
-    // Show provider for workflows 1, 3, and 5, hide for workflow 4 (iAssist —
-    // it has its own dedicated "iAssist" tab instead) and workflow 2
-    // (Fax_PAP_Audit never requires a traditional PA, so there's no
-    // provider-facing screen for this flow at all — see isPapFlow's use
-    // elsewhere in this file, e.g. the step-bar labels/reset ladder).
-    if (p.id === "provider" && (isIAssistFlow || isPapFlow)) return false;
-    // Show iAssist only for workflow 4
-    if (p.id === "iassist" && !isIAssistFlow) return false;
-    // "Client" tab — a one-off built for a single client. It shows only when the
-    // brand opts in (`showClientTab` in brand.json, off by default) and only in the
-    // iAssist workflows (5. iAssist and 6. iAssist Appeal, see FLOW_OPTIONS in
-    // flowOptions.ts), the same isIAssistFlow flag the "iassist" tab uses.
-    if (p.id === "client" && !(BRAND.showClientTab === true && isIAssistFlow)) return false;
-    return true;
-  }).map(p => {
-    if (p.id === "provider") {
-      return { ...p, id: p.id as PortalId, label: getProviderPortalLabel(flowType) };
-    }
-    const baseLabels: Record<PortalId, string> = {
-      crm: "HUB / CRM",
-      client: "Client",
-      patient: "Patient",
-      provider: getProviderPortalLabel(flowType),
-      iassist: "iAssist",
-      analytics: "Workforce",
-      insights: "Analytics",
-      field: "Field",
-      rules: "Rules",
-      // The client's own page, so the tab carries the manufacturer's name.
-      web: BRAND.manufacturer.name || "Client web page",
-      gateway: "Gateway",
-    };
-    return { ...p, id: p.id as PortalId, label: baseLabels[p.id] };
-  });
-}
+import { getPortals, PORTAL_SLUG, SLUG_TO_PORTAL, startPortalFor, type PortalId } from "./portals";
 
 /**
  * The Provider tab. The PES-site scenario shows the PrES site there. A case that can start on the engagement site (the `entry` fork)
@@ -550,7 +359,7 @@ function Panel({ portal, onChangePortal, showSelector, headerHeight, flowType }:
       {/* The client's web page is a mobile page, so it sits in the same phone frame as the patient experience. The HCP site is a desktop page, so it does not. */}
       {(portal === "web" && !webIsDesktopSite(flowType, workflowData)) || (portal === "patient" && (!scenarioFacts(flowType).isWideFlow || showPesPapUpdateSmsPhone)) ? (
         <div
-          className="flex-1 overflow-y-auto overflow-x-hidden flex items-start justify-center py-8 bg-slate-200"
+          className="phone-panel flex-1 overflow-y-auto overflow-x-hidden flex items-start justify-center py-8 bg-slate-200"
           style={{
             height: `calc(100vh - ${headerHeight}px)`,
           }}
@@ -684,6 +493,11 @@ export default function DemoShell() {
   const urlSlug = location.pathname.slice(1) || "hub";
   const urlPortal: PortalId = SLUG_TO_PORTAL[urlSlug] ?? "crm";
 
+  // The view decides which portals the shell offers and whether it splits (shell/skin.ts). The shell never reads the view.
+  const { policy, toggle, setView, dataShell } = useShellView();
+  const { HeaderTools, LeftRail, StepExplainer } = useSkin();
+  const visiblePortals = filterPortals(getPortals(flowType, forkChoices), policy);
+
   // Layout state
   const [layout, setLayout] = useState<LayoutMode>("1up");
   const [panels, setPanels] = useState<PanelState[]>([{ portal: urlPortal }]);
@@ -733,7 +547,7 @@ export default function DemoShell() {
   // Also redirect URL in 1up mode if the current portal is no longer available
   // Update multi-panel state when flow changes
   useEffect(() => {
-    const availablePortals = getPortals(flowType, forkChoices).map(p => p.id);
+    const availablePortals = filterPortals(getPortals(flowType, forkChoices), policy).map(p => p.id);
     setPanels((prev) =>
       prev.map((panel) => {
         if (!availablePortals.includes(panel.portal)) {
@@ -742,17 +556,22 @@ export default function DemoShell() {
         return panel;
       })
     );
-  }, [flowType]);
+  }, [flowType, policy]);
+
+  // A single-panel view leaves any split layout.
+  useEffect(() => {
+    if (policy.singlePanel && layout !== "1up") setLayout("1up");
+  }, [policy, layout]);
 
   // In 1up mode, redirect if current URL portal is filtered out
   useEffect(() => {
-    const availablePortals = getPortals(flowType, forkChoices).map(p => p.id);
+    const availablePortals = filterPortals(getPortals(flowType, forkChoices), policy).map(p => p.id);
     if (layout === "1up" && !availablePortals.includes(urlPortal)) {
       const fallbackPortal = availablePortals[0] || "crm";
       // Replace, so Back does not return to a tab this scenario does not have.
       navigate(`/${PORTAL_SLUG[fallbackPortal]}`, { replace: true });
     }
-  }, [flowType, layout, urlPortal]);
+  }, [flowType, layout, urlPortal, policy]);
 
   function switchLayout(next: LayoutMode) {
     setLayout(next);
@@ -798,7 +617,6 @@ export default function DemoShell() {
     if (isIAssistPapFlow) {
       deactivateAppealRule();
   }
-  sessionStorage.removeItem('arxWorkflow_v2');
   // NOTE: do NOT removeItem('arx-demo-shell') here — resetDemo()
   // above already wrote the correct flowType into that key via
   // zustand's own persisted set(). Wiping it afterward leaves the
@@ -806,8 +624,7 @@ export default function DemoShell() {
   // next write (e.g. a dev-server HMR reload) silently falls back
   // to WF1. This was the root cause of "workflow flips back to
   // WF1" reports.
-  sessionStorage.removeItem('arx-patient-identity');
-  sessionStorage.removeItem('arx-prespap-application');
+  clearCaseSession();
   // Keep 'arx-demo-session'. Removing it made the next load look like a new session and reset the
   // selected scenario to the first one, so a reload after Reset All changed scenarios.
   setShowStageReset(false);
@@ -853,77 +670,23 @@ export default function DemoShell() {
     };
   });
 
-  const resetActorToStage = useCallback((stage: number) => {
-    // Bump resetNonce so portals with their own navigation guards (e.g. the
-    // patient portal's StateDrivenNav) know this is a reset and force-navigate
-    // to the correct screen, same as the "Reset All" button does.
-    resetDemo();
-    resetPaForm();
-
-    const actor = getWorkflowActor();
-
-    // Always start with a full reset
-    actor.send({ type: 'RESET' });
-
-    // Buy and Bill: the HCP runs eMedBV and enrolls copay before the referral, so it has its own ladder.
-    if (isBuyAndBillScenario(flowType)) {
-      for (const event of buyAndBillStageEvents(stage)) actor.send(event as any);
-      return;
-    }
-
-    // Free drug (PAP): eMedBV finds no coverage, so it has its own ladder too.
-    if (isFreeDrugScenario(flowType)) {
-      for (const event of freeDrugStageEvents(stage)) actor.send(event as any);
-      return;
-    }
-
-    // A scenario whose recipe ends in the Triage transfer exit: one ladder, whatever the source.
-    if (isTransferScenario(flowType)) {
-      for (const event of transferStageEvents(stage)) actor.send(event as any);
-      return;
-    }
-
-    // iAssist flows (iAssist_PA_Approved and the iAssist_PAP appeal): the ladders live in
-    // iassistLadders.ts so the headless tests run the same event lists.
-    if (isIAssistPapFlow || isIAssistFlow) {
-      for (const event of iassistStageEvents(flowType as IassistLadderFlow, stage)) {
-        actor.send(event as any);
-      }
-      return;
-    }
-
-    // The free drug program ladder follows the scenario's own `bi` fork rungs, like Coverage's.
-    if (scenarioHasModule(flowType, "pap_transfer")) {
-      for (const event of coassistStageEvents(flowType as CoassistLadderFlow, stage, forkChoices)) actor.send(event as any);
-      return;
-    }
-
-    // CoAssist flows (CoA_DTP, CoA_Copay, CoA_Coverage): the ladders live in
-    // coassistLadders.ts so the headless tests run the same event lists.
-    if (isCoverageFlow || isCoaFlow) {
-      // RESET keeps the current choices, so the jump lands on the selected branch.
-      for (const event of coassistStageEvents(flowType as CoassistLadderFlow, stage, forkChoices)) {
-        actor.send(event as any);
-      }
-      return;
-    }
-
-    // Standard (Fax_QS_PA_Approved) and PAP (Fax_PAP_Audit, PrES_PAP): the ladders live in
-    // faxLadders.ts so the headless tests run the same event lists.
-    for (const event of faxStageEvents(isPapFlow ? 'pap' : 'standard', stage, forkChoices)) {
-      actor.send(event as any);
-    }
-  }, [resetDemo, flowType, isIAssistFlow, isIAssistPapFlow, isPapFlow, isCoverageFlow, isCoaFlow, forkChoices]);
+  // Resets, then replays the stage's ladder. The reset bumps resetNonce, so portals with their own navigation guards
+  // (the patient portal's StateDrivenNav) snap to the right screen, as "Reset All" does. The phase rail uses the same hook.
+  const resetActorToStage = useStageJump();
 
   return (
-    <div className="flex flex-col h-screen bg-[#0f172a] overflow-hidden">
+    <div data-shell={dataShell} className="flex flex-col h-screen bg-[#0f172a] overflow-hidden">
       {/* ── Shell header ─────────────────────────────────────────────────── */}
       <header ref={headerRef} className="bg-[#0f172a] text-white shrink-0 shadow-lg">
         {/* Top row */}
         <div className="flex items-stretch">
           {/* Portal tabs (single-panel mode: clicking selects that portal) */}
+          {/* A single-panel view has one portal and nothing to pick, so it names the demo instead of showing a tab. */}
+          {policy.singlePanel ? (
+            <div className="flex items-center flex-1 px-4 py-2.5 text-[13px] font-medium text-white/70">Patient Portal Demo</div>
+          ) : (
           <nav className="flex items-stretch flex-1 overflow-x-auto border-l border-white/10">
-            {getPortals(flowType, forkChoices).map((tab) => {
+            {visiblePortals.map((tab) => {
               // Provider is already excluded from getPortals() for
               // Fax_PAP_Audit (WF2) and iAssist (WF4) — no separate
               // per-tab hiding needed here now.
@@ -954,11 +717,15 @@ export default function DemoShell() {
               );
             })}
           </nav>
+          )}
 
           {/* Controls */}
           <div className="flex items-center gap-2 px-3 py-2 shrink-0 border-l border-white/10">
-            {/* Layout mode */}
-            <div className="flex items-center rounded overflow-hidden border border-white/20">
+            {/* Presenter tools of the current view (the Trigger panel in the patient view). */}
+            <HeaderTools />
+
+            {/* Layout mode. A single-panel view has none. */}
+            {!policy.singlePanel && <div className="flex items-center rounded overflow-hidden border border-white/20">
               {(
                 [
                   { id: "1up" as LayoutMode, Icon: LayoutTemplate,  tip: "Single" },
@@ -980,7 +747,7 @@ export default function DemoShell() {
                   <Icon size={13} />
                 </button>
               ))}
-            </div>
+            </div>}
 
             {/* Demo selector: the brand's `demos` list. A demo is a flow plus its fork choices. */}
             <div className="relative">
@@ -1010,6 +777,10 @@ export default function DemoShell() {
               <ChevronDown size={11} className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none text-white/60" />
             </div>
 
+            {/* Full / Patient view, beside the demo picker: the picker says what runs, the toggle says how it shows.
+                It shows only for a brand that lists more than one view. */}
+            {toggle && <ViewToggle options={toggle} onChange={setView} />}
+
             <button
               onClick={handleUndo}
               disabled={!canUndo}
@@ -1035,98 +806,14 @@ export default function DemoShell() {
                   >
                     Reset All
                   </button>
-                  {(isPapFlow
-                    ? [
-                      { stage: 1, label: "Referral Received" },
-                      { stage: 2, label: "Patient Enrolled" },
-                      { stage: 3, label: "Benefits Investigation" },
-                      { stage: 4, label: "PAP Enrolled" },
-                      { stage: 5, label: "Triage to Pharmacy" },
-                      { stage: 6, label: "Rx Processing" },
-                      { stage: 7, label: "Rx Shipped" },
-                      { stage: 8, label: "Medication Delivered" },
-                    ]
-                    : isIAssistPapFlow
-                    ? [
-                      { stage: 1, label: "Referral Received" },
-                      { stage: 2, label: "eRx Submitted (BI Complete, PA Submitted)" },
-                      { stage: 3, label: "Patient Enrolled" },
-                      { stage: 4, label: "PA Denied" },
-                      { stage: 5, label: "Appeal Filed" },
-                      { stage: 6, label: "Triage to Pharmacy (Keanu to Facility)" },
-                    ]
-                    : isBuyAndBillScenario(flowType)
-                    ? BUY_AND_BILL_STAGE_LABELS.map((label, i) => ({ stage: i + 1, label }))
-                    : isFreeDrugScenario(flowType)
-                    ? FREE_DRUG_STAGE_LABELS.map((label, i) => ({ stage: i + 1, label }))
-                    : isTransferScenario(flowType)
-                    ? TRANSFER_STAGE_LABELS.map((label, i) => ({ stage: i + 1, label }))
-                    : isIAssistFlow
-                    ? [
-                      { stage: 1, label: "Referral Received" },
-                      { stage: 2, label: "eRx Submitted (BI Complete, PA Submitted)" },
-                      { stage: 3, label: "Patient Enrolled" },
-                      { stage: 4, label: "PA Approved" },
-                      { stage: 5, label: "Triage to Pharmacy" },
-                      { stage: 6, label: "Rx Shipped" },
-                      { stage: 7, label: "Medication Delivered" },
-                    ]
-                    // CoA_Coverage: the list comes from the BI fork, so it follows the
-                    // selected branch (workflows/coassist/forks.ts). The events
-                    // behind each rung are the same list resetActorToStage sends.
-                    : scenarioHasModule(flowType, "pap_transfer")
-                    ? forkStageList(biForkFor(flowType, forkChoices ?? {}), { choices: forkChoices ?? {} })
-                    : isCoverageFlow
-                    ? forkStageList(biForkFor(flowType, forkChoices ?? {}), { choices: forkChoices ?? {} })
-                    // CoA_DTP/CoA_Copay — own list, not the generic WF1 one
-                    // below. That shared list used to call stage 4 "Prior
-                    // Authorization" while resetActorToStage's old generic
-                    // block only submitted PA there (never approved it, and
-                    // never sent the paApproved-sms/otp re-verify events
-                    // either) — this is what left the patient stranded on
-                    // /enrollment-complete past "PA results." Also adds the
-                    // "Cash Offer" rung the CRM's own STAGES_LIVE has
-                    // between Prior Authorization and Triage to Pharmacy
-                    // (see resetActorToStage's own isCoaFlow branch above),
-                    // which the old shared list never had at all.
-                    : isCoaFlow
-                    ? [
-                      { stage: 1, label: "Referral Received" },
-                      { stage: 2, label: "Patient Enrolled" },
-                      { stage: 3, label: "Benefits Investigation" },
-                      { stage: 4, label: "Prior Authorization" },
-                      { stage: 5, label: "Cash Offer" },
-                      { stage: 6, label: "Triage to Pharmacy" },
-                      { stage: 7, label: "Rx Processing" },
-                      { stage: 8, label: "Rx Shipped" },
-                      { stage: 9, label: "Medication Delivered" },
-                    ]
-                    : [
-                      { stage: 1, label: "Referral Received" },
-                      { stage: 2, label: "Patient Enrolled" },
-                      { stage: 3, label: "Benefits Investigation" },
-                      { stage: 4, label: "Prior Authorization" },
-                      { stage: 5, label: "Triage to Pharmacy" },
-                      { stage: 6, label: "Rx Processing" },
-                      { stage: 7, label: "Rx Shipped" },
-                      { stage: 8, label: "Medication Delivered" },
-                    ]
-                  ).map(({ stage, label }, idx) => (
+                  {stageList(flowType, forkChoices).map(({ stage, label }, idx) => (
                     <button
                       key={stage}
                       onClick={() => {
-                        try {
-                          resetActorToStage(stage);
-                        } catch (err) {
-                          console.error(`[DemoShell] Jump to stage ${stage} failed`, err);
-                        }
-                        // See "Reset All" button above: resetActorToStage() already
-                        // persists the correct flowType via resetDemo(); don't wipe
-                        // 'arx-demo-shell' afterward or a reload before the next
+                        // resetActorToStage() persists the right flowType (resetDemo) and clears the stale
+                        // session keys. Do not wipe 'arx-demo-shell' afterward, or a reload before the next
                         // write reverts the workflow to WF1.
-                        sessionStorage.removeItem('arx-patient-identity');
-                        sessionStorage.removeItem('arxWorkflow_v2');
-                        sessionStorage.removeItem('arx-prespap-application');
+                        resetActorToStage(stage);
                         setShowStageReset(false);
                       }}
                       className={cn(
@@ -1144,7 +831,7 @@ export default function DemoShell() {
         </div>
 
         {/* Persona strip (single-panel mode): who the presenter is acting as in the active tab. Split modes show it per panel. */}
-        {layout === "1up" && PERSONAS[urlPortal] && (
+        {layout === "1up" && !policy.singlePanel && PERSONAS[urlPortal] && (
           <div
             className="flex items-center px-4 py-2 border-t border-white/10"
             style={{ backgroundColor: `${getPortals(flowType, forkChoices).find((p) => p.id === urlPortal)?.color ?? "#64748b"}26` }}
@@ -1156,15 +843,18 @@ export default function DemoShell() {
           </div>
         )}
 
-        {/* Step progress bar */}
-        <div className="px-2 py-4">
-          <StepBar />
-        </div>
+        {/* Step progress bar. The patient view has the phase rail instead. */}
+        {policy.stepBar && (
+          <div className="px-2 py-4">
+            <StepBar />
+          </div>
+        )}
       </header>
 
       {/* ── Portal panels ──────────────────────────────────────────────────── */}
       <div className="flex flex-1 overflow-hidden" style={{ paddingTop: 0, paddingBottom: 0 }}>
-        {getPortals(flowType, forkChoices).map((portalInfo) => {
+        <LeftRail />
+        {visiblePortals.map((portalInfo) => {
           const isActive = activePanels.some(
             (p) => p.portal === portalInfo.id
           );
@@ -1193,6 +883,7 @@ export default function DemoShell() {
             </div>
           );
         })}
+        <StepExplainer />
       </div>
     </div>
   );

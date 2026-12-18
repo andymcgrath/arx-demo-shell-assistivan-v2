@@ -55,6 +55,12 @@ export interface BrandDocuments {
 }
 
 /**
+ * How a demo is presented. `full` shows every portal. `patient` shows the patient experience alone.
+ * A view is shell state: it is not workflow, scenario, or brand, and it never enters the machine.
+ */
+export type ViewId = "full" | "patient";
+
+/**
  * One entry in the demo dropdown: a flow plus the branch to take at each fork. The client picks a
  * story, not a workflow. A demo can only select declared fork exits (see workflows/forks.ts), so a
  * bad edit cannot build an illegal path. The brand test checks every flow and choice.
@@ -74,6 +80,8 @@ export interface BrandDemo {
    * with the same ordering rules as a recipe.
    */
   recipe?: DemoRecipe;
+  /** The view this demo opens in. It must be one the brand enables. Omitted: the current view stays. */
+  view?: ViewId;
 }
 
 /** The diagnosis a brand's drug treats, with the clinical wording the iAssist forms prefill. */
@@ -85,9 +93,9 @@ export interface BrandIndication {
   /** The code's official description. */
   icd10Label: string;
   /** Prefills "Current Treatment Plan" on the PA. */
-  currentTreatment: string;
-  /** Prefills "Reason for Prescribing" on the PA. `{drug}` becomes the drug display name. */
-  rationale: string;
+  currentTreatment?: string;
+  /** Prefills "Reason for Prescribing" on the PA. `{drug}` becomes the drug display name. Optional. */
+  rationale?: string;
 }
 
 /** The copy and lists for the HCP enrollment web page (the `CoA_HCP_Enroll` scenario). Optional. */
@@ -128,6 +136,11 @@ export interface BrandConfig {
   demos: BrandDemo[];
   /** Shows the one-off "Client" tab in iAssist workflows. Off unless set to `true`. */
   showClientTab?: boolean;
+  /**
+   * The views this brand allows, for example `["full", "patient"]`. The header Full / Patient toggle shows only when
+   * this is set. `["patient"]` opens patient-only with no toggle. Left out: `full` only, no toggle.
+   */
+  enabledViews?: ViewId[];
   manufacturer: {
     name: string;
     /** The company's legal name, for consent text on a client web page. Optional. Falls back to `name`. */
@@ -167,6 +180,11 @@ export interface BrandConfig {
     paQuestions?: string[];
     /** The product's NDC, shown on the PA form's medication row. Optional. A brand with none shows the drug name only. */
     ndc?: string;
+    /**
+     * A second product the client sells. It replaces the second decoy drug in the iAssist "Commonly Prescribed" row and
+     * the medication list. Optional. A brand with none keeps the decoy. `jcode` and `cptCode` prefill the billing codes.
+     */
+    secondProduct?: { name: string; dosageForm: string; jcode?: string; cptCode?: string };
     transferPartner?: { name: string; address?: string; city?: string; state?: string; zip?: string; phone?: string };
     /**
      * The copay program's offer, shown on the PES site's Benefit Pricing step. Optional. A brand with none skips that step.

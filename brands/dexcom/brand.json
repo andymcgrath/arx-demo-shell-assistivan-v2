@@ -2,6 +2,7 @@
   "slug": "dexcom",
   "name": "Dexcom",
   "title": "Dexcom G7 Demo",
+  "enabledViews": ["full", "patient"],
   "demos": [
     {
       "id": "coa-coverage-pharmacy-covered",

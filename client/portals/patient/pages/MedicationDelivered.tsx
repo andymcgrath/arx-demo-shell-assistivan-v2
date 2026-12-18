@@ -5,7 +5,8 @@ import { useChatContext } from "@/portals/patient/components/ChatContext";
 import ProgramLogo from "@/portals/patient/components/brand/ProgramLogo";
 import PrescriptionsSection from "@/portals/patient/components/home/PrescriptionsSection";
 import { PROGRAM } from "@/portals/patient/config/branding";
-import { usePersonaState } from "@/engine/WorkflowProvider";
+import { usePersonaState, useWorkflowDispatch } from "@/engine/WorkflowProvider";
+import AdherenceSection from "@/portals/patient/components/home/AdherenceSection";
 import { useFreeDrug } from "@/hooks/useFreeDrug";
 import { KEANU_SITE_OF_CARE_FACTS } from "@/engine/WorkflowEngine";
 import { scenarioFacts } from "@/workflows/scenarioFacts";
@@ -23,11 +24,21 @@ function formatInfusionDate(iso: string | null): string {
 
 export default function MedicationDelivered() {
   const navigate = useNavigate();
+  const dispatch = useWorkflowDispatch();
   const { openChat } = useChatContext();
   const { workflowData } = usePersonaState('patient');
   const isWideFlow = scenarioFacts(workflowData.flowType).isWideFlow;
   const [showPfVideo, setShowPfVideo] = useState(false);
   const [thumbnailFailed, setThumbnailFailed] = useState(false);
+  const [showGuide, setShowGuide] = useState(false);
+  // Standard (fax) only: "Review guide" opens the first-dose guide, and the case records that the patient looked.
+  const isStandardFaxPa = scenarioFacts(workflowData.flowType).isStandardFaxPa;
+  const reviewGuide = () => {
+    if (!isStandardFaxPa) return;
+    dispatch("VIEW_FIRST_DOSE_EDUCATION", { portal: "patient" });
+    if (hasEducationVideo) setShowPfVideo(true);
+    else setShowGuide(true);
+  };
 
   // iAssist_PAP (WF5) only — this flow's terminal state (see
   // derivePatientRoute in WorkflowEngine.ts) dispatches to a site of care
@@ -139,7 +150,7 @@ export default function MedicationDelivered() {
               </>
             )}
 
-            <button className="w-full bg-arx-action text-arx-on-action font-semibold py-3.5 rounded-lg flex items-center justify-center gap-2 mb-3 hover:bg-arx-action-hover transition-colors">
+            <button onClick={reviewGuide} className="w-full bg-arx-action text-arx-on-action font-semibold py-3.5 rounded-lg flex items-center justify-center gap-2 mb-3 hover:bg-arx-action-hover transition-colors">
               <span>Review guide</span>
               <ArrowRight className="w-4 h-4" />
             </button>
@@ -202,6 +213,9 @@ export default function MedicationDelivered() {
             </section>
           )}
 
+          {/* Standard (fax) only: the patient's steps after delivery, and the re-verification placeholder. */}
+          {isStandardFaxPa && <AdherenceSection onFirstDose={reviewGuide} />}
+
           {/* Prescriptions section */}
           <PrescriptionsSection status="Review prescribing information" opensTracker={false} />
 
@@ -243,6 +257,22 @@ export default function MedicationDelivered() {
          * mockup (`.i17pro__screen`, itself positioned) while WF5 renders it
          * in the plain wide web panel with no such wrapper.
          */}
+        {showGuide && (
+          <div className="absolute inset-0 bg-arx-black/70 flex items-center justify-center z-50 p-4" onClick={() => setShowGuide(false)}>
+            <div className="bg-arx-white rounded-2xl overflow-hidden w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-center justify-between px-4 py-3 border-b border-arx-borders">
+                <span className="text-sm font-semibold text-arx-slate">Your first dose</span>
+                <button onClick={() => setShowGuide(false)} className="text-arx-body-copy hover:text-arx-slate" aria-label="Close guide">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <div className="aspect-video bg-arx-slate flex flex-col items-center justify-center gap-2 text-arx-on-primary">
+                <Play className="w-10 h-10" />
+                <p className="text-xs">Sample first-dose video (placeholder)</p>
+              </div>
+            </div>
+          </div>
+        )}
         {showPfVideo && hasEducationVideo && (
           <div
             className="absolute inset-0 bg-arx-black/70 flex items-center justify-center z-50 p-4"

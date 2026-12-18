@@ -129,6 +129,8 @@ export function assignsWithoutPa(fork: ForkDefinition, d: WorkflowData): boolean
 export const submitPaRule = <C>(): Rule<any, C> => ({
   id: "spine.submit_pa",
   on: "SUBMIT_PA",
+  // Only an automation sends it: the system when BI completes, or the prescriber's form submission (workflows/shared/apa.ts).
+  autoOnly: true,
   scope: { fork: "bi" },
   when: (d) => d.biStatus === "complete" && d.paRequired && d.paStatus === "none",
   set: () => ({ paStatus: "submitted", paSubmittedAt: new Date().toISOString() }),

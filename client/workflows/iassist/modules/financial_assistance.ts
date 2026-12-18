@@ -56,6 +56,8 @@ export const FINANCIAL_ASSISTANCE_RULES: IaRule[] = [
     // `agent`: the CRM agent reviews the received application and approves it. The patient is told and picks a date.
     id: "financial_assistance.approve",
     on: "APPROVE_PAP",
+    // The agent sends it from the CRM. The log entry below shows on the patient's side, so the source is named here.
+    from: "crm",
     scope: PAP,
     when: (d) => d.incomeStatus === "verified" && d.papStatus !== "active",
     set: (d) => ({ papStatus: "active", dispatchStatus: d.dispatchStatus === "none" ? "pending_selection" : d.dispatchStatus }),

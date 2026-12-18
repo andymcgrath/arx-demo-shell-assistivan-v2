@@ -193,7 +193,8 @@ export function createWorkflowMachine<C>(def: WorkflowDefinition<C>) {
           },
           // Sent after a snapshot is restored (a reload or a flow switch), because the timers did not survive it.
           REARM_TIMERS: { actions: enqueueActions(rearmTimers) },
-          // RESET keeps the running scenario and its fork choices. `choices` on the event changes some of them.
+          // RESET keeps the running scenario and its fork choices. `choices` on the event changes some of them. With `replaceChoices`
+          // the event's `choices` are the whole set: a demo that picks no branches starts from the defaults, not the last demo's picks.
           RESET: {
             actions: [
               // A reset must not let a pending delayed automation fire into the fresh run.
@@ -202,7 +203,7 @@ export function createWorkflowMachine<C>(def: WorkflowDefinition<C>) {
               }),
               assign(({ context, event }: any) => ({
                 workflowData: startingData(context.workflowData.flowType, {
-                  ...(context.workflowData.choices ?? {}),
+                  ...(event.replaceChoices ? {} : context.workflowData.choices ?? {}),
                   ...(event.choices ?? {}),
                 }),
                 events: [],

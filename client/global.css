@@ -965,3 +965,12 @@
 @media (prefers-reduced-motion: reduce) {
   .gateway-pulse { animation: none; }
 }
+
+/* The patient view draws the phone on the shell's own dark ground and hides the panel's scrollbar track, which shows as a white strip. */
+[data-shell="patient"] .phone-panel { background: transparent; scrollbar-width: none; }
+[data-shell="patient"] .phone-panel::-webkit-scrollbar { display: none; }
+
+/* The patient view draws the phone's header logo larger, as the client sees it on a real phone. The full view keeps the fixed box in logoSizes.ts.
+   Height is fixed and width follows the file, capped at 170px. The header row has about 185px left of a 390px phone after the menu button and the
+   help link, so a wider cap pushes the help link off screen. `object-contain` (from logoSizes.ts) scales a wide logo down inside the cap. */
+[data-shell="patient"] img[data-logo="header"] { width: auto; height: 3.5rem; max-width: 170px; }

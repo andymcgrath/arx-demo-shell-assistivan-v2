@@ -26,6 +26,9 @@
 import { PATIENT_SEED } from "./patientStore";
 import { BRAND } from "@/brand";
 
+/** The decoy second drug, or the brand's `program.secondProduct` when it sets one. */
+const SECOND_DRUG = BRAND.program.secondProduct?.name ?? "Assistimab";
+
 export type PatientDotState = "completed" | "pending" | "attention" | "disabled";
 
 export interface PatientStatus {
@@ -63,7 +66,7 @@ export const SAMPLE_PATIENTS: SamplePatient[] = [
     id: "bob-smith",
     name: "Bob Smith",
     dob: "04/10/1950",
-    medication: "Assistimab",
+    medication: SECOND_DRUG,
     hasActiveRx: true,
     status: { label: "Finish Draft", color: "warning", dots: ["completed", "completed", "pending", "disabled", "disabled", "disabled"] },
   },
@@ -79,7 +82,7 @@ export const SAMPLE_PATIENTS: SamplePatient[] = [
     id: "edward-sanders",
     name: "Edward Sanders",
     dob: "04/10/1950",
-    medication: "Assistimab",
+    medication: SECOND_DRUG,
     hasActiveRx: true,
     status: { label: "Finish Draft", color: "warning", dots: ["completed", "completed", "pending", "disabled", "disabled", "disabled"] },
   },
@@ -111,7 +114,7 @@ export const SAMPLE_PATIENTS: SamplePatient[] = [
     id: "donna-rossman",
     name: "Donna Rossman",
     dob: "04/10/1950",
-    medication: "Assistimab",
+    medication: SECOND_DRUG,
     hasActiveRx: true,
     status: { label: "Complete", color: "success", dots: ["completed", "completed", "completed", "completed", "completed", "completed"] },
   },

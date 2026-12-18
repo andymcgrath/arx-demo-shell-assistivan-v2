@@ -182,6 +182,162 @@ Tests went from 993 to 1056. The type-error baseline held at 2. No engine fixtur
 
 The "Not yet done" items from step 01 are done: auto-advance timers run in the machines as `after` transitions, PA preconditions are enforced, and screen order comes from `screens.ts`.
 
+### Patient view, step 00: baseline (tag `patient-view/00-baseline`)
+
+Plan: `docs/plans/arx-demo-patient-refactor-plan.md`. Branch `patient-view`, off `main`. No source changed. `main` was green first: 987 tests, type-error baseline 2.
+
+Added the leak guard for the patient view work: `engine/__tests__/patient.render.test.tsx`. It mounts the real patient portal against the real machine in the default view. For each of the 22 scenarios it records the visible text of the patient's screen at the start, the middle, and the end (fixture `ui/patientRender.json`). A later skin step that changes the default view shows up as a diff in that fixture. Engine fixtures must not change during skin work.
+
+- The test sits in `engine/__tests__/` beside `crm.render.test.tsx`, because the fixture helper lives there.
+- It records text only, not styles or layout. A pure CSS leak will not show up. The browser comparison after steps 3 and 6 still has to be done.
+- Not done here: the `archive/patient-fork` tag on `../arx-demo-patient`. That repo is read-only for this work, so the tag is left to be made by hand.
+- Not run in a browser.
+
+### Patient view, step 01: view plumbing (tag `patient-view/01-view-plumbing`)
+
+The view is now shell state with no visible change. `demoStore` holds `view` (`full` or `patient`). The brand schema has `enabledViews` and a per-demo `view`. The view starts from the saved session value, then the demo's pin, then the brand's first view (the `?view=` URL read was removed later, see tag `patient-view/25-view-switch`). A skin resolver returns the `Header` and `Footer` for the current view, and both views return today's components. `patientRender.json` and every engine fixture are unchanged. Tests 1010 to 1041, type-error baseline 2.
+
+- **Rules in `shell/view.ts` (pure).** The view to start in is the URL, then the saved one, then the demo's pin, then the brand's first enabled view. A view the brand does not enable never wins. The toggle shows only when a brand lists more than one view (used from step 2). A brand with no `enabledViews` gets `full` and no toggle.
+- **Store.** `selectDemo` opens a demo's pinned view and keeps the current view for a demo with no pin. `resetDemo` keeps the view. A saved session with no `view` takes the default, so open sessions survive and the persist key and version did not change.
+- **Brand test.** `viewProblems` fails an unknown view, an empty or repeating `enabledViews`, and a demo that pins a view the brand does not enable.
+- **Rule 2 test.** `skin.rule2.test.ts` scans source for reads of the view. Only `skin.ts`, `view.ts`, and `demoStore.ts` may read it. The patient portal now takes `Header` and `Footer` from `useSkin()`.
+- **Plan change.** The plan says `view` persists through "the one persistence helper". No such helper exists (about 14 files call `sessionStorage`), so `view` rides in `demoStore`'s existing persist block. A real helper is still open.
+- **Not run in a browser.** The `?view=` read and the saved-view restore are covered by unit tests only. Nothing reads `view` in the UI yet, so a browser check waits for step 2.
+
+### Patient view, step 02: patient shell layout (tag `patient-view/02-patient-shell`)
+
+In the patient view the shell shows the patient portal alone, with no layout buttons, and the header has a Full / Patient toggle for brands that list more than one view. The full view with the current brands is unchanged. `patientRender.json` and every engine fixture are unchanged. Tests 1041 to 1050, type-error baseline 2.
+
+- **Policy lives in `shell/view.ts` (pure).** `shellPolicy(view)` names the portals a view shows and whether it stays in one panel. `toggleOptions` builds the toggle's buttons. `skin.ts` exposes both through `useShellView()`, so `DemoShell` never reads the view (rule 2 test still passes).
+- **`DemoShell` edit (about 15 lines).** The tab strip, the panels, and the redirect effects all take the portal list filtered by the policy. The existing single-panel redirect sends a presenter on `/hub` to `/patient`. A split layout collapses to single when the view is patient. The toggle is `shell/ViewToggle.tsx`.
+- **Other portals unmount in the patient view.** They drop out of the list the shell maps over. Workflow state lives in the machine, so progress survives switching back, and a test checks that. Local React state in those portals (for example the open CRM tab) resets.
+- **Step bar stays in the patient view.** The plan replaces presenter chrome in step 5.
+- **Tests.** `shell.render.test.tsx` renders `DemoShell` twice over: with the real brand (every tab, layout buttons, no toggle, the leak guard for the header) and with a brand that enables both views (patient alone, no layout buttons, toggle round trip keeps `workflowData`). It mocks `enabledViews` because no brand lists it before step 7.
+- **Still over the size rule.** `DemoShell.tsx` is 1088 lines. This step added 15 and did not split it. The split is a separate step.
+- **Not run in a browser.** No brand enables the patient view yet, so the toggle cannot be seen in the real app. The checks above run in jsdom.
+
+### Patient view, step 03: patient skin (tag `patient-view/03-patient-skin`)
+
+The patient view now has its own two-factor screens and a tap cue on the text-message screens. The full view is unchanged. `patientRender.json` and every engine fixture are unchanged. One new fixture, `ui/patientRenderPatientView.json`. Tests 1050 to 1086, type-error baseline 2.
+
+**The plan's premise did not hold for most of this step.** The fork is the older code, not a restyled one, so most of what the plan listed has nothing to port:
+
+- **CSS and Tailwind.** The fork's `global.css` is a subset of the reference's and its Tailwind config adds nothing. Copying it would drop the `arx-action`, `arx-link`, `arx-strip` tokens and the type scale. No CSS was ported. The shell root now carries `data-shell` (from `useShellView()`) so a later skin can hang CSS on `[data-shell="patient"]`. Nothing uses it yet.
+- **Header and Footer.** The fork's Header diff is its hand-written per-flow menus (`flowType ===` chains), which rule 13 replaced with the generated menu. Its Footer is the older 10px text. The skin keeps the default Header and Footer in both views.
+- **`MedicationDelivered`.** The fork's adherence block and mock video check `flowType === 'Fax_QS_PA_Approved'`, dispatch `VIEW_FIRST_DOSE_EDUCATION` (it exists only in the fork's machine), and read the fork's phase nav. Not visual-only. Not ported. It belongs with step 5, and the new event needs its own decision because it would move engine fixtures.
+
+**What was ported** (`portals/patient/skins/patient/`, slots in `shell/skin.ts`, routes in `portals/patient/index.tsx` render the slot):
+
+- `TwoFactorShell` and `OtpBoxes` (boxed code with the SMS-autofill bubble), used by patient-skin `OTPVerification` and `PaApprovedOtp`.
+- Patient-skin `SMSMessage` and `PaApprovedSms`: the reference pages plus a pulsing dot beside the link and a "Tap the link above to continue" hint.
+
+**Logic differences found in the fork's pages, and what was decided:**
+
+- **Code length.** The first enrollment code takes 8 digits (`83145897`) in both views. The PA re-check takes 8 in the patient view (`20439761`) and 6 in the default (`314589`). A change to the code in one skin will not change the other.
+- **Phone check.** Removed (see "No phone-number step" below).
+- **`PapUpdateSms` and `PapUpdateOtp`.** Left alone: they differ from the fork by 3 and 6 lines.
+- **Other text-message screens.** `CashOfferSms`, `ProviderTransferSms`, `PapTransferSms`, and `PapUpdateSms` also ask the patient to tap a link and have no cue. The fork never had them. Left alone, open for a decision.
+
+**Drift guard.** The skin's `SMSMessage` and `PaApprovedSms` are copies of the default pages, because the default components stay untouched (plan rule 3). `patient.skinRender.test.tsx` walks every scenario and, at every step on one of those routes, checks the patient view reads exactly like the default view plus the cue. The two-factor behavior is tested against both skins (`patient.skin.test.tsx`): same events, same next route, wrong code rejected.
+
+**Browser check (Chrome pane, dev server on port 8091).** Done with a temporary `enabledViews` edit to `brands/assistivan/brand.json`, reverted before the commit. Seen with the Standard demo: the toggle, the patient view (one tab, no layout buttons, `data-shell="patient"`, URL `/patient`), the SMS screen with the cue, the phone screen, the eight-box code screen with the autofill bubble, the autofill tap landing on Confirm Details, and the full view showing the unchanged default pages (no cue, six-digit input). I reached the SMS screen through the patient menu after a stage jump, because the patient view has no way to send the enrollment invite until step 4. Not seen in a browser: any scenario but Standard, `PaApprovedSms` and `PaApprovedOtp` (jsdom only), the wrong-code path, the Split 2 and Split 3 layouts, and the visual comparison against `main` pixel for pixel.
+
+### Patient view, step 04: Trigger panel (tag `patient-view/04-trigger-panel`)
+
+The patient view has no CRM, provider, or iAssist app, so it now carries a Trigger panel in the shell header. It is read from the workflow definition, not from a list of events. The full view has no panel. `patientRender.json`, `patientRenderPatientView.json`, and every engine fixture are unchanged. Tests 1086 to 1120, type-error baseline 2.
+
+**What the panel shows** (`engine/workflow/triggers.ts`, pure, rows computed from the rules and the stage map for the running scenario):
+
+- **Agent steps.** A `VIEW_STAGE` rule whose automation is `agent` and whose precondition holds now: "Open BI", "Open PA", "Open Appeal". Pressing it sends `VIEW_STAGE`, the machine reveals the result after its own delay (3 s today), and the panel sends `LEAVE_STAGE` when the result lands, as the CRM does when the tab closes. Closing the popover does not cancel the reveal. Leaving the patient view does, as closing the tab does.
+- **Manual steps.** Events another app sends (`emit.portal` is not `patient`) that the rules allow now and no automation sends: the referral, the invite, the provider's PA submission, the Triage pharmacy pick, Fill, Ready, Ship, Deliver, and so on.
+- **Runs on its own.** Events a `system` automation sends in this scenario, with its delay. No button. The same event is `system` in one scenario and `manual` in another: the PA starts on its own for eRx workflows and waits for the provider's submission on fax.
+- A step whose rule would change nothing is hidden, so a repeated press is never offered.
+
+**Changes to workflow files (metadata only, no machine behavior).** Each workflow now exports its `WorkflowDefinition` beside its machine, and `workflows/definitions.ts` has `definitionFor(flowType)`. `Rule.autoOnly` marks events only an automation sends: the BI result, the PA decision, the appeal decision, the provider transfer notice, and filing the appeal. The panel never offers these as buttons, because the presenter does not pick a branch (CLAUDE.md rule 14). A test fails if an agent automation can send an event whose rule is not marked. `Rule.from` names the sending app for a rule that logs nothing (`SET_APPEAL_RULE`, the Rules portal's switch).
+
+**Payloads** (`shell/triggerPayloads.ts`). Two manual events need more than their type: `SELECT_PHARMACY` (a pharmacy, from the same list the CRM Triage tab offers) and `SUBMIT_COPAY_CLAIM` (a date of service). This table is hand-written because the rules read the payload inside their own functions.
+
+**Test.** `triggers.panel.test.ts` plays every golden path with only the patient's own events and what the panel offers, and fails with where it got stuck. Three findings came out of it:
+
+- **Standard has no denied branch.** The scenario's PA outcome is `approved` and no app can deny it. `fax-standard-pa-denied` sends `DENY_PA` directly, so the denied branch exists only in tests. Listed in `CANNOT_FINISH` with the reason. The list only shrinks.
+- **Outcome golden paths need the demo's branch.** Paths that deny a PA or land on another coverage result send that outcome directly. The test starts them with the fork choice a demo would pass (`DEMO_CHOICES`).
+- **The iAssist appeal needs the Rules portal's switch.** Filing the appeal only happens when "Initiate appeal on PA denial" is switched on there. The golden path jumps over it. The panel offers the switch as a manual step (`ALSO_FIRE`).
+
+**Browser check (Chrome pane, dev server on port 8091, temporary `enabledViews` edit reverted).** Seen with the Standard demo: the panel at the lock screen with "Referral received" and "Complete provider PA", the patient SMS screen after the referral, the patient screens to the upload step, the "Open BI" agent row with a 3 s wait, "Submit PA" appearing after the BI result, "Open PA" after the submission, the Triage pharmacy picker with its select, Fill, Ready, Ship, and Deliver pressed in turn, and the step bar showing all eight stages done. The full view showed no Trigger button, the usual tabs and layout buttons, and no console errors. Seen with CoAssist DTP: "Referral received", then "Open BI", then "Open PA" with no "Submit PA" (the PA started on its own). Not seen in a browser: the other eight scenarios, the Rules-portal switch row, the date-of-service input, and a denied path.
+
+**Observations, not fixed here.**
+- After the Standard run reaches Medication Delivered, the patient screen stays on the sticky "Thanks!" screen until "Got it", and then lands on Home, not Medication Delivered. This matches the full view, where the same stay-put screen applies.
+- "Complete provider PA" is offered from the first moment of Standard. The rules allow it.
+
+### Patient view, step 05: guided phase rail (tag `patient-view/05-phase-nav`)
+
+The patient view is handed to a client to drive alone, so it now has a phase rail that tells them what to do: a list of the scenario's stages, a marker for where the case is, Next, Back, and a click on any stage to jump. The Trigger panel is a presenter tool behind a "Presenter" toggle, off by default. The full view is unchanged and keeps its step bar. Every fixture is unchanged. Tests 1120 to 1194, type-error baseline 2.
+
+The plan's step 5 also had `StepExplainer`. That moves to step 06 (notes keyed by stage label). Steps after it shift down by one.
+
+**One stage list.** The jump list and the replay moved out of `DemoShell` into `shell/stageJump.ts` unchanged (`stageList`, `jumpEvents`). The header's jump menu and the rail both read them, so they cannot disagree. `stageLadders.test.ts` now calls `jumpEvents`, the real dispatch, not a mirror table. `DemoShell` went from 1088 to 952 lines. `useStageJump` is the one hook that resets and replays.
+
+**Which stage the case is on** (`shell/stageAt.ts`). Each stage's ladder is replayed on a throwaway machine to get its progress (counters that only go up). A stage is reached when the case shows at least half of what it adds over the stage before. A case that took another path still counts (the ladder pays for the order, the story does not). Tests: replaying every stage of every scenario, on every `bi` fork exit, lands on a stage with the same progress. No golden path ever moves backwards, and one that delivers ends on the last stage.
+
+**What Next does** (`shell/guidedNav.ts`). It works on the first stage with work left, in the ladder's order, so the patient consents before the PA is decided. If one of the Trigger rows (an agent opens a stage, another app sends an event) is part of that stage, Next sends it. If the next thing is the patient's own tap, Next is off and says "Continue on the phone: SMS Verification", using the screen label the patient route already has. When the ladder list ends before the story does (a transfer, then the pharmacy steps), Next sends what still moves the case on. When the Rx is delivered or the last stage is fully done, it says "Journey complete".
+
+**Test.** `guidedNav.test.ts` plays every golden path with only Next and the story's phone steps. It fails with where Next left the client stuck, as the step 4 test does for the panel. All pass except one in the allow-list, as before: the Standard scenario has no denied branch.
+
+**Finding, not fixed.** In iAssist Medical Transfer the transfer pharmacy is assigned at `VERIFY_PA_APPROVED_OTP`, but `CONFIRM_CONSENT` marks that code verified without assigning it. If the PA is approved before the patient consents (possible from the Trigger panel or the full view), the case ends with no pharmacy assigned (`selectedPharmacy` is null). The CoAssist rule assigns it at consent. Guided Next never reaches this, because it follows the ladder's order. I left the rule alone. It needs a decision, and it would move fixtures.
+
+**Plan change.** The plan listed Next, Back, and phase jump as the fork's presenter chrome. They are the client's guide, so they stay. The audience note is in the project memory.
+
+**Browser check (Chrome pane, dev server on port 8091, temporary `enabledViews` edit, reverted).**
+- **Standard, seen:** the rail in the patient view with no step bar. Next walked the whole journey: Referral, Invite, then "Continue on the phone: SMS Verification". I did the patient screens (text link, phone, code, details, consent, signature, skip upload). The rail then read Stage 3 and offered Open BI, Submit PA, Open PA, Select pharmacy, Fill, Ready, Ship, Deliver, and ended on "Journey complete" at Stage 8 of 8. Back went to Stage 7 and a click on Benefits Investigation jumped to Stage 3. The Presenter toggle showed and hid the Trigger button.
+- **iAssist Appeal and CoAssist Coverage, partly seen:** each showed its own stage list. Next fired the referral and then said to continue on the phone. I did not drive them through the patient screens.
+- **Not seen in a browser:** the other eight scenarios past their first Next, Back from the middle of a fork scenario, and the rail on a narrow window (the rail is 280 px).
+
+**Unrelated.** A folder `public/brands/alkermes-ryzup/` appeared untracked in the working tree during this step. I did not create it and did not commit it.
+
+### Patient view, rebase and port from the fork (branch `patient-view-rebase`, tags `patient-view/06` to `patient-view/13`)
+
+The patient-view branch was 133 commits behind `main`. It was rebased onto `main` on a new branch, then the newer patient screens in `../arx-demo-patient` were ported into `main`'s structure. Tests went from 1868 on `main` to 2414. The type-error baseline is 0. Not merged to `main`. Nothing here has been run in a browser.
+
+- **06, rebase.** Conflicts were in `DemoShell.tsx`, `brand/schema.ts`, `triggers`, and the stage ladders. `main`'s structure won and the view logic stayed. The trigger panel and the rail now read the definition: `Rule.probe` gives a rule's own payload (the prescriber's NPI and PIN), `Rule.from` accepts the Gateway tab, and trigger kind is judged per scenario, so `SUBMIT_PA` is manual on a fax scenario and a result on a CoAssist one. `stageJump.ts` is one dispatch, and each ladder module owns its labels. This fixed a bug on `main`: the jump menu sent HCP enrollment, web copay and the APA scenarios to the Fax ladder. The skin screens read tokens only.
+- **07, brands.** `enabledViews: ["full", "patient"]` is in the eleven standalone brand files and the template. Hikma, Lilly and RyzUp inherit it from Assistivan. The template's `extends` could not set it once for all brands, because most brands are standalone.
+- **08, toggle.** It sits beside the demo picker in the `DemoShell` header. The view survives a demo switch, Reset All and a stage jump.
+- **09, matrix.** `view.matrix.test.ts` reads every committed brand and demo. `shell/portals.ts` holds the tab list so tests need not load every portal.
+- **10, triage intake.** Additional medications, allergies and the pharmacist question are inline in the Standard workflow, with ordered preconditions. `nextPath()` reads the screen catalog, so a screen never names its successor.
+- **11, adherence.** Articles, refill, the re-verification placeholder (labeled, no behavior) and the BI tracker. The five fork events are rules with preconditions. `ANNOUNCE_PA_APPROVED` is an agent step that nothing reads yet.
+- **12, journey and rail.** The fork's explainers are `journey` metadata on the Standard definition, read by a `StepExplainer` skin slot. The rail asks for the intake and the steps after delivery, and Next waits for a patient step that comes before a back-office step.
+- **13, 2FA and fixes.** The skin's two-factor screens are the fork's, tokenized. The patient view asks for a typed phone number, not the last four digits on file, because the client drives it alone. Of the fork's fixes, only `forceNav` reproduced on `main` (the phone stayed frozen when the shell fired a step), and it is ported. Back as RESET plus replay and the phase jump do not reproduce, and tests guard them.
+- **18 to 20, Skip.** On a patient step the rail's Next becomes Skip. Next still fires the back-office step. Skip sends the patient's steps in that stage, as real machine events with the ladder's sample payloads, each checked with `can()` first. A refused event stops it and the rail says which. The phone follows through `forceNav`. Two gaps made Next call a step the patient's when it was the agent's or the provider's, so Skip had nothing to send. Both are fixed (tag `patient-view/24-next-gaps`). `APPROVE_PAP` was the CRM agent's step but logged on the patient's side, so it had no Trigger row. A rule's `from` now wins over its log portal, and `APPROVE_PAP` says `from: "crm"`. The DTP ladder approved the PA whatever the `pa` fork picked. It now follows a denied pick: it denies the PA, sends the cash offer and the payment, then the address and date. `guidedNav.skip.test.ts` fails if a scenario is left in its no-safe-Skip list after it passes, so the gap cannot hide again.
+- **22, Skip in the browser.** All 22 demos were driven with Next and Skip in the Chrome pane. It found two things in the shell, both fixed. A demo's recipe (signature and insurance capture) was missing from the stage ladders and from the trigger rules, so Skip sent `CONFIRM_CONSENT` too early and the machine refused it. Ladders and rules now read the scenario with the demo's recipe laid over it (`scenarioOf`). The web enrollment pages kept their step in local state, so a submit sent from the shell left the phone on the first page. They now follow the case, as they already did for Undo.
+- **25, view switch.** The Full and Patient button pair is one "Patient view" switch (`role="switch"`), still beside the demo picker. The `?view=patient` URL read and `viewFromSearch` are gone, because the URL lost to a saved view and the switch does the job. `resolveView` takes the saved view, then the demo's pin, then the brand's first view.
+
+**The fork's `navigate(-1)` bug does not apply to `main`.** The fork's `EnrollmentShell.tsx` and `Admin.tsx` call the browser's history. On `main`, `EnrollmentShell` uses `usePatientBack`, which undoes the last step and only then steps the portal's own history, and that history never leaves its first entry (`portalRouter.test.ts`). There is no `Admin.tsx`, and `/admin` does not ship in client builds.
+
+**`arx-demo-patient` is retired** once these are merged. It is not deleted. What it still holds and why it was not ported:
+- Its own engine (`workflowMachine.ts`, `WorkflowEngine.ts`, `workflows/*.ts`): one machine per scenario, copy-pasted. `main` has the shared factory (rule 1).
+- Branding admin (`Admin.tsx`, the `netlify/functions/admin-*` set, `brand-active`, `serve-upload`, the asset library and color picker): brand config is committed JSON, and `/admin` must not ship to clients.
+- `standardPhaseNav.ts`: phases, pills, Back and jump replay lists. The journey metadata, the ladders and the trigger rows replace them. The "Not needed" pills for PA appeal and financial assistance were not carried over.
+- `DemoConfigurator.tsx`: the header picker, the Demo Lab and Reset All cover it. Its three behavior toggles were stored and never read.
+- `triggerEvents.ts`: replaced by `engine/workflow/triggers.ts`.
+- Vendored `components/ui/*`: `client/ui` is the one kit.
+- Standard behavior `main` does not have, left out because it was not on the list: the patient-side address, date and delivery confirmation events, the PA-approved text and code re-check for Standard, the "order in pharmacy" wording, the tracker split into Preparing, In transit and Delivered with a hold on Delivered, and a sample first-dose video loaded from YouTube.
+- Docs (`ARCHITECTURE*.md`, `CONSISTENCY_*.md`, `PROMPTING_GUIDE.md`), `package-lock.json`, `deno.lock`, and `dist/`: out of date or against the repo rules.
+
+**Findings, not fixed.**
+- `DemoShell.tsx` is 885 lines, over the 600 limit.
+- About one full test run in three reports 109 of 110 test files with no failure. Two jsdom render files drop out. Repeated runs are green and the cause is not found.
+- `main`'s `CoA_HCP_Enroll` test checked a ladder the jump menu did not use. The dispatch now matches the test.
+- The three bugs the Skip browser sweep found on `main` are fixed (tag `patient-view/23-main-bugs`). `OrderTracker.tsx` ran `useBridge()` after two early returns and crashed on a Reset or demo switch off the retail tracker. `RESET` merged old fork picks into a demo that picks none, so "CoAssist Copay" after "Denied PA Bridge" ran the denied path. `HcpSite.tsx` stayed on its product page when the shell sent the submit. Each has a test that fails without the fix.
+
+**Needs a browser check.** Everything above reads classes and text in jsdom, not pixels.
+- The "Patient view" switch beside the picker on a few brands, including one with `fidelity: "exact"`.
+- The patient view's three columns (rail 280 px, phone, "Behind the scenes" 340 px) on a laptop-width window, and `StepExplainer` in the brand's colors on a dark shell.
+- The new screens in the phone frame: the intake, the BI tracker, "Staying on track", the refill and re-verification screens, and the status rows' step-row colors under an exact-fidelity brand.
+- The boxed two-factor screens, the SMS tap cue, and the phone-number entry.
+- Next, Back and jump end to end for Standard, including the phone following a Trigger panel step (`forceNav`).
+- The first-dose guide sample, and a brand that sets an education video.
+- Every demo of the other nine scenarios through the rail. The matrix proves the patient portal is the only tab, not that each demo plays.
+- Skip: all 22 demos were driven with Next and Skip and finish, bar `HCP Enrollment` (the rail ends at consent, as the scenario does). `iAssist Buy and Bill, Free Product` finishes since the PAP approval got its row. No brand demo picks a denied DTP, so that ladder is covered by tests only. Not seen in a browser: Back and Reset after Skip outside Standard, and swiping the web demos' lock screen open.
+
 ## Short answers
 
 **Simplify what?** Four things drive most of the complexity: customer variants kept as diverged branches, six near-identical workflow machines, three vendored copies of every portal UI kit, and a brand system whose live source of truth is per-site Netlify Blobs.
@@ -549,3 +705,29 @@ Options, simplest first:
 - Is the Electron build used?
 - Does Netlify site protection (password or SSO) already cover client URLs?
 - Which clients need workflows or screens that others should not see? That sets the `enabledFlows` defaults.
+
+## No phone-number step
+
+- **What changed.** The first enrollment code goes to the number on file. The phone-number screen, its route, its skin slot and its catalog entries are gone in both views. The text-message tap sends `VERIFY_SMS` (now "patient tapped the text") and opens the code screen. The code screen shows the last four digits from the patient store, eight boxes, Resend code (a demo action, no event) and "Wrong number? Call us at <number>". The number is the assigned pharmacy's phone, else `DEFAULT_PHARMACY_PHONE` (`portals/patient/lib/enrollmentCode.ts`). The brand's `support.phone` is not used. Tags `refactor/77` to `refactor/80`.
+- **Needs a browser check.** In each workflow, the text-message tap lands on the code screen in the Full view and the Patient view, and Back from the code screen returns to the text. The support number shows 866-930-4146 at enrollment, and the assigned pharmacy's number in the three APA scenarios. The PrES attestation page and the provider PRES flow still bundle `VERIFY_SMS` and `VERIFY_OTP`, and `PesConsent` keeps its cell phone form field. Neither was changed.
+
+## PA step stops on the decision (patient view)
+
+- **What changed.** In the Standard journey, "Prior authorization check" is done once the PA is submitted (`paStatus` is not `none`). "PA decision" is still done only on `approved`. So the rail stops on "PA decision" after the provider's submission, and the second Next sends the decision. Next already sent the submission and the decision as two separate rows, so no engine or Trigger row changed. A denial still ends on "PA decision". No other workflow has a journey. Tags `patient-view/26` to `patient-view/28`.
+- **Not covered by a Next test.** The Standard scenario has no denied branch, so Next cannot reach a denial. The journey test covers the rail after a direct `DENY_PA`.
+- **Needs a browser check.** In the Standard scenario and the PrES demo: Next on "Prior authorization check" moves the highlight to "PA decision", the "Behind the scenes" panel shows its text, and the phone does not change. The second Next waits the 3 second reveal, then the case moves to Triage. Back from "PA decision" returns to the check. There is no denied demo to check.
+
+## Patient view journeys (five primary flows)
+
+- **Which flows have a journey.** Standard (`Fax_QS_PA_Approved`), `CoA_DTP`, `CoA_Copay` (with the Bridge demos), `iAssist_PA_Approved`, and `iAssist_PAP`. Together they are 47 of the 93 demos in `brands/*/brand.json`. Every other flow keeps the toggle and the stage rail. `Fax_PAP_Audit` and `CoA_Coverage` are next in line. Legacy scenarios are untouched.
+- **How a new flow gets one.** Write one file, `workflows/<name>/journey.ts`, and set `journey` on the workflow definition, or on the scenario when the workflow runs many flows (CoAssist, iAssist). Read it through `journeyFor`. Give each step its own `done` marker. Use `when` for a step that applies only on one fork pick or patient pick. Take steps that two flows tell the same way from `workflows/shared/journeySteps.ts`. The rail test (`journey.rail.test.ts`) and the names guard (`journey.noNames.test.ts`) cover the new flow with no edit. Add one test per flow that pins the highlight after each Next and Skip.
+- **What the rail test checks.** It plays every scenario and every brand demo (with its own recipe) with Next and Skip. Each press moves the highlight one step. No step is done before its marker. The walk ends on the last step, or holds on the PA decision for a denial. Back lands on the step before.
+- **Shared changes.** With a journey, Skip stops after the patient event that finishes the current step. Steps can carry `when`, and a scenario can carry its own `journey`. The guided Next no longer treats the ship date or the infusion date as optional. On the last stage, Next waits for a patient step the ladder still has. The CoAssist ladder has a Bridge branch, and the iAssist appeal ladder runs to delivery and turns the appeal rule on.
+- **Known gaps.** "Patient enrolled" (Standard) finishes on the same event as "Consent" and has no marker of its own (`SHARED_MARKER` in the rail test). "Diagnosis" and "Treatment plan" (Standard) have no marker and are done from the start (`ALWAYS_DONE`). The Bridge steps read the `pa` and `appeal` fork picks, because a demo's recipe is not in the case data. The iAssist payment steps join the rail at a self-pay pick.
+- **Browser checks, all flows.** Nothing in this work was run in a browser. For each flow, check:
+  - Standard: the highlight at each Next and Skip, the PA decision on a denial, the 3 second reveals for coverage and the PA decision, and Back from Consent and from the PA decision.
+  - `CoA_DTP`: approved and denied (cash offer), and the phone route at each step.
+  - `CoA_Copay`: the same, then the Bridge demos in eRx and fax versions. Watch the timer ticks for the appeal and the Bridge text, the second shipment's tracker, and Back across the reset. Check whether a retail copay pick still shows address and ship date steps.
+  - `iAssist_PA_Approved`: the payment steps appear at a self-pay pick and stay off for retail.
+  - `iAssist_PAP`: Next turns on the appeal rule, the appeal files after its delay, and the infusion date comes from the patient before the pharmacy fills.
+  - Everywhere: the "Behind the scenes" panel on each phase change, and a flow with no journey still shows the stage rail.

@@ -1,10 +1,11 @@
 import { createWorkflowMachine } from "@/engine/workflow/createWorkflowMachine";
+import type { WorkflowDefinition } from "@/engine/workflow/types";
 import { COASSIST_FORKS } from "./forks";
 import { COASSIST_RULES } from "./rules";
 import { COA_COPAY, COA_COVERAGE, COA_DTP, COA_MEDICAL_TRANSFER, COA_PAP, COA_WEB_COPAY, COA_HCP_ENROLL, COA_APA_SPECIALTY, COA_APA_ASSISTANCE, COA_WEB_PAP, COA_WEB_HCP_PATIENT } from "./scenarios";
 
 /** CoAssist: one machine for CoA_DTP, CoA_Copay, CoA_Web_Copay, CoA_Coverage, CoA_Medical_Transfer, and CoA_PAP. The scenario arrives as `input: { flowType }`. */
-export const coassistMachine = createWorkflowMachine({
+export const coassistDefinition: WorkflowDefinition = {
   id: "coassist",
   defaultFlowType: "CoA_DTP",
   rules: COASSIST_RULES,
@@ -22,4 +23,6 @@ export const coassistMachine = createWorkflowMachine({
     CoA_Web_PAP: COA_WEB_PAP,
     CoA_Web_HCP_Patient: COA_WEB_HCP_PATIENT,
   },
-});
+};
+
+export const coassistMachine = createWorkflowMachine(coassistDefinition);

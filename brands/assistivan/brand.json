@@ -2,6 +2,10 @@
   "slug": "assistivan",
   "name": "Assistivan",
   "title": "Assistivan Demo",
+  "enabledViews": [
+    "full",
+    "patient"
+  ],
   "demos": [
     {
       "id": "fax-qs-pa-approved",

@@ -1,0 +1,99 @@
+{
+  "extends": "assistivan",
+  "slug": "american-regent",
+  "name": "American Regent",
+  "title": "American Regent Demo",
+  "demos": [
+    {
+      "id": "iassist-pa-approved",
+      "flow": "iAssist_PA_Approved",
+      "label": "1. iAssist",
+      "description": "Internal iAssist platform workflow with prior authorization approval"
+    },
+    {
+      "id": "iassist-pap",
+      "flow": "iAssist_PAP",
+      "label": "2. iAssist Appeal",
+      "description": "Structural clone of iAssist (WF4), but the PA is denied instead of approved, sets up the Action Factory appeal-rule demo"
+    },
+    {
+      "id": "iassist-medical-transfer",
+      "flow": "iAssist_Medical_Transfer",
+      "label": "3. iAssist Medical Transfer",
+      "description": "The medical benefit covers it and a PA is required. The Rx transfers to an assigned pharmacy for dispensing, with no payment or scheduling"
+    },
+    {
+      "id": "iassist-buy-and-bill",
+      "flow": "iAssist_Buy_And_Bill",
+      "label": "4. iAssist Buy and Bill",
+      "description": "The HCP buys and bills under the medical benefit. eMedBV, a medical PA, and HCP-enrolled copay, with a copay claim after approval. No pharmacy, payment, or delivery. The patient consents by text and is told next steps",
+      "choices": {
+        "consent": "patient_text"
+      }
+    },
+    {
+      "id": "iassist-buy-and-bill-free-drug",
+      "flow": "iAssist_Buy_And_Bill_PAP",
+      "label": "5. iAssist Buy and Bill, Free Product",
+      "description": "eMedBV finds no medical coverage, so there is no PA or copay. The patient applies for the free drug program and a CRM agent approves it. The patient confirms an appointment date, then the drug ships to the site of care. The patient pays nothing",
+      "choices": {
+        "bi": "no_coverage"
+      }
+    }
+  ],
+  "showClientTab": false,
+  "manufacturer": {
+    "name": "American Regent",
+    "legalName": "American Regent, Inc., a Daiichi Sankyo Group company",
+    "tagline": "Reliable. Responsive. Respected.",
+    "logo": {
+      "colors": "/brands/american-regent/amr-logo-color.svg",
+      "white": "/brands/american-regent/amr-logo-white.svg"
+    },
+    "support": {
+      "label": "Technical Help",
+      "phone": "877-450-4412"
+    },
+    "legal": {
+      "privacyUrl": "https://www.americanregent.com/privacy-policy/",
+      "termsUrl": "https://www.americanregent.com/terms-of-use/",
+      "safetyUrl": "https://www.americanregent.com/safety-updates/",
+      "prescribingUrl": "https://www.americanregent.com/our-products/"
+    },
+    "copyright": "©{{YEAR}} American Regent. All Rights Reserved."
+  },
+  "program": {
+    "name": "Venofer",
+    "drugDisplayName": "Venofer® (iron sucrose injection, USP)",
+    "description": "Intravenous iron replacement for the treatment of iron deficiency anemia (IDA) in patients with chronic kidney disease (CKD).",
+    "dosageForm": "Injection, solution (for intravenous use)",
+    "dosages": [
+      "50 mg elemental iron/2.5 mL (20 mg/mL)",
+      "100 mg elemental iron/5 mL (20 mg/mL)",
+      "200 mg elemental iron/10 mL (20 mg/mL)"
+    ],
+    "secondProduct": {
+      "name": "Injectafer",
+      "dosageForm": "Injection, solution (for intravenous use)",
+      "jcode": "J1439",
+      "cptCode": "96401"
+    },
+    "indication": {
+      "name": "Iron deficiency",
+      "icd10": "D50.0",
+      "icd10Label": "Iron deficiency anemia secondary to chronic blood loss."
+    },
+    "assets": {
+      "logoColor": "/brands/american-regent/venofer-logo-color.png",
+      "logoWhite": "/brands/american-regent/venofer-logo-white.png"
+    },
+    "colors": {
+      "brand": "#2b98d4",
+      "accent": "#d71635",
+      "fidelity": "exact",
+      "source": "https://www.americanregent.com/"
+    }
+  },
+  "chatbotIcon": "/brands/american-regent/chat-icon.svg",
+  "favicon": "/brands/american-regent/favicon.svg"
+}

@@ -6,7 +6,9 @@
  * events log, undo snapshots. Components read workflow state via
  * usePersonaState() or useSelector(actor, ...).
  *
- * This store holds only four things:
+ * This store holds only five things:
+ *   view      — how the demo is presented, "full" or "patient" (shell state, never in the machine, so switching
+ *     view keeps progress and a reset keeps the current view; see shell/view.ts)
  *   flowType  — which workflow is active (drives which XState machine to use)
  *   demoId    — which brand demo is selected in the dropdown (a flow plus its fork choices)
  *   enrollmentFormTabOpen — CRM UI tab state
@@ -23,7 +25,8 @@ import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { resetCurrentWorkflowActor } from "../engine/actorSingleton";
 import { BRAND, DEFAULT_DEMO, DEFAULT_FLOW, findDemo, isFlowEnabled } from "@/brand";
-import type { BrandDemo } from "@/brand/schema";
+import type { BrandDemo, ViewId } from "@/brand/schema";
+import { allowedViews, resolveView } from "@/shell/view";
 
 // ── Re-exports so existing portal imports keep working ────────────────────────
 
@@ -142,6 +145,8 @@ export interface Pharmacy {
 import type { FlowType } from '../engine/types';
 
 export interface DemoState {
+  /** How the demo is presented. Always one the brand enables. */
+  view: ViewId;
   flowType: FlowType;
   /** The brand demo selected in the dropdown (`BrandDemo.id`). Its `flow` equals `flowType`. */
   demoId: string;
@@ -150,11 +155,20 @@ export interface DemoState {
   resetNonce: number;
   /** Bumped when the presenter undoes a step. The patient portal re-syncs its screen to the machine. */
   undoNonce: number;
+  /**
+   * Bumped when the shell fires a step from outside the phone (the Trigger panel, the phase rail's Next). The patient portal
+   * moves the phone to the screen for the new state, even off a screen it keeps the patient on, because the patient did not
+   * cause this change. A step the patient's own phone sends does not bump it.
+   */
+  forceNavNonce: number;
 }
 
 export interface DemoActions {
+  setView: (view: ViewId) => void;
   /** Signals that the machine just stepped back. Does not touch the machine. */
   markUndo: () => void;
+  /** Signals that the shell just fired a step from outside the phone. Does not touch the machine. */
+  forceNav: () => void;
   changeFlow: (flow: FlowType) => void;
   switchFlow: (newFlow: FlowType) => void;
   /** Remembers the selected demo and its flow. Does not touch the machine (see shell/demos.ts). */
@@ -167,11 +181,13 @@ export interface DemoActions {
 export type DemoStore = DemoState & DemoActions;
 
 export const SEED: DemoState = {
+  view: resolveView({ enabledViews: BRAND.enabledViews, pinned: DEFAULT_DEMO.view }),
   flowType: DEFAULT_FLOW,
   demoId: DEFAULT_DEMO.id,
   enrollmentFormTabOpen: false,
   resetNonce: 0,
   undoNonce: 0,
+  forceNavNonce: 0,
 };
 
 // ── Store ─────────────────────────────────────────────────────────────────────
@@ -181,8 +197,17 @@ export const useDemoStore = create<DemoStore>()(
     (set, get) => ({
       ...SEED,
 
+      setView(view): void {
+        // The switch only offers enabled views. Ignore anything else.
+        if (allowedViews(BRAND.enabledViews).includes(view)) set({ view });
+      },
+
       markUndo(): void {
         set({ undoNonce: get().undoNonce + 1 });
+      },
+
+      forceNav(): void {
+        set({ forceNavNonce: get().forceNavNonce + 1 });
       },
 
       closeEnrollmentFormTab(): void {
@@ -206,13 +231,14 @@ export const useDemoStore = create<DemoStore>()(
       },
 
       selectDemo(demo): void {
-        set({ flowType: demo.flow, demoId: demo.id });
+        // A demo that pins a view opens in it. Otherwise the current view stays.
+        set({ flowType: demo.flow, demoId: demo.id, view: demo.view ?? get().view });
       },
 
       resetDemo(flow): void {
         const targetFlow = flow ?? get().flowType;
-        // A reset restarts the selected demo, so it keeps `demoId`.
-        set({ ...SEED, flowType: targetFlow, demoId: get().demoId, resetNonce: get().resetNonce + 1 });
+        // A reset restarts the selected demo, so it keeps `demoId` and the current view.
+        set({ ...SEED, flowType: targetFlow, demoId: get().demoId, view: get().view, resetNonce: get().resetNonce + 1 });
         resetCurrentWorkflowActor();
       },
     }),
@@ -228,6 +254,13 @@ export const useDemoStore = create<DemoStore>()(
         if (!demo || demo.flow !== merged.flowType) {
           merged.demoId = (BRAND.demos.find((d) => d.flow === merged.flowType) ?? DEFAULT_DEMO).id;
         }
+        // A saved view this brand does not enable falls back. A session saved before views existed has none and takes the
+        // demo's pin or the brand's first view.
+        merged.view = resolveView({
+          enabledViews: BRAND.enabledViews,
+          stored: (persisted as Partial<DemoStore> | undefined)?.view,
+          pinned: findDemo(merged.demoId)?.view,
+        });
         return merged;
       },
     }

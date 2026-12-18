@@ -7,6 +7,8 @@ import { useFreeDrug } from "@/hooks/useFreeDrug";
 import { KEANU_SITE_OF_CARE_FACTS } from "@/engine/WorkflowEngine";
 import { MapPin } from "lucide-react";
 import { scenarioFacts } from "@/workflows/scenarioFacts";
+import { screenMapFor } from "@/workflows/screenMaps";
+import { nextPath } from "@/engine/workflow/screens";
 
 export default function PAApproved() {
   const navigate = useNavigate();
@@ -53,6 +55,8 @@ export default function PAApproved() {
                 ? `Your ${PROGRAM.drugDisplayName} will go to your doctor's office at no cost to you. Now choose an appointment date that works for you.`
                 : isIAssistPap
                 ? "Now let's get your infusion scheduled. Choose a date that works for you."
+                : isStandardFaxPa
+                ? "Now we can arrange for delivery. Answer a few quick questions, then choose a delivery date that works for you."
                 : "Now we can arrange for delivery. Complete a short form and choose a delivery date that works for you."}
             </p>
 
@@ -68,7 +72,10 @@ export default function PAApproved() {
 
             <button
               onClick={() => {
-                navigate(isIAssistPap ? "/infusion-date" : hasPricingFork ? "/benefit-pricing" : "/delivery-address");
+                // The Standard (fax) catalog puts the Triage intake between this screen and the address form.
+                const map = screenMapFor(flowType);
+                const intake = isStandardFaxPa && map ? nextPath(map, flowType, "/pa-approved") : undefined;
+                navigate(isIAssistPap ? "/infusion-date" : hasPricingFork ? "/benefit-pricing" : intake ?? "/delivery-address");
               }}
               className="w-full bg-arx-action text-arx-on-action font-semibold py-3.5 rounded-lg flex items-center justify-center gap-2 hover:bg-arx-action-hover transition-colors"
             >

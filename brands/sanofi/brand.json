@@ -2,6 +2,7 @@
   "slug": "sanofi",
   "name": "Sanofi Patient Connection",
   "title": "Sanofi Demo",
+  "enabledViews": ["full", "patient"],
   "demos": [
     {
       "id": "coa-dtp",

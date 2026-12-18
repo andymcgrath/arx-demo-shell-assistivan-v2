@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { scenarioFacts } from "@/workflows/scenarioFacts";
-import { startPortalFor } from "@/shell/DemoShell";
+import { startPortalFor } from "@/shell/portals";
 import { biForkFor } from "@/workflows/coassist/forks";
 import { forkStageList } from "@/engine/workflow/forks";
 import { REVEAL_MS } from "@/workflows/coassist/modules/shared";

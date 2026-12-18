@@ -13,6 +13,7 @@ import {
   resolveSurfaces,
   rowPasses,
 } from "@/brand/theme";
+import { viewProblems } from "@/shell/view";
 import { choiceProblems } from "@/engine/workflow/forks";
 import { forksForFlow } from "@/workflows/forks";
 import { ALL_SCENARIOS } from "@/workflows/scenarios";
@@ -152,6 +153,21 @@ for (const slug of slugs) {
         const run = demo.recipe ? composeRecipe(recipe, demo.recipe) : recipe;
         expect(recipeProblems({ ...run, choices: { ...recipe.choices, ...demo.choices } }, forks)).toEqual([]);
       }
+    });
+
+    it("enables only known views, and no demo pins a view the brand does not enable", () => {
+      expect(viewProblems(brand)).toEqual([]);
+    });
+
+    it("enables the full and patient views, so every demo can open in the patient view", () => {
+      expect(brand.enabledViews).toEqual(["full", "patient"]);
+    });
+
+    it("sets enabledViews in its own file or inherits it, never both ways", () => {
+      const own = JSON.parse(fs.readFileSync(path.join(BRANDS_DIR, slug, "brand.json"), "utf8"));
+      // A brand that extends another takes the parent's list unless it sets its own.
+      if (own.extends) expect(own.enabledViews, `${slug} repeats its parent's enabledViews`).toBeUndefined();
+      else expect(own.enabledViews).toBeDefined();
     });
 
     it("does not repeat the same flow and choices under two demos", () => {

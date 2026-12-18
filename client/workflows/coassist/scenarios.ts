@@ -2,6 +2,7 @@ import type { FlowType, Pharmacy } from "@/engine/types";
 import type { ScenarioDefinition } from "@/engine/workflow/types";
 import { BRAND } from "@/brand";
 import { TRANSFER_PHARMACY } from "../shared/assignment";
+import { COA_COPAY_JOURNEY, COA_DTP_JOURNEY } from "./journey";
 import { COA_COPAY_RECIPE, COA_COVERAGE_RECIPE, COA_DTP_RECIPE, COA_MEDICAL_TRANSFER_RECIPE, COA_PAP_RECIPE, COA_WEB_COPAY_RECIPE, COA_HCP_ENROLL_RECIPE, COA_APA_SPECIALTY_RECIPE, COA_APA_ASSISTANCE_RECIPE, COA_WEB_PAP_RECIPE, COA_WEB_HCP_PATIENT_RECIPE } from "./recipes";
 
 /**
@@ -38,6 +39,7 @@ export const COA_DTP: ScenarioDefinition<CoassistContent> = {
   intake: "erx",
   choices: { bi: "pharmacy_covered", pa: "approved" },
   recipe: COA_DTP_RECIPE,
+  journey: COA_DTP_JOURNEY,
   content: {
     retail: { name: "CVS Pharmacy #3795", address: "1450 Riverside Drive", city: "Fairview", state: "TX", zip: "75069", phone: "(972) 555-0142" },
     mailOrder: MAIL_ORDER,
@@ -51,6 +53,7 @@ export const COA_COPAY: ScenarioDefinition<CoassistContent> = {
   intake: "erx",
   choices: { bi: "pharmacy_covered", pa: "approved" },
   recipe: COA_COPAY_RECIPE,
+  journey: COA_COPAY_JOURNEY,
   content: {
     retail: { name: "CVS Pharmacy #3795", address: "210 N Orange Ave", city: "Orlando", state: "FL", zip: "32801", phone: "(407) 555-0142" },
     mailOrder: MAIL_ORDER,

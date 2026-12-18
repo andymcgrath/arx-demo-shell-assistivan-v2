@@ -3,6 +3,7 @@
   "slug": "REQUIRED: same as the folder name",
   "name": "REQUIRED: human name, tooling only",
   "title": "REQUIRED: browser tab title",
+  "enabledViews": ["full", "patient"],
   "demos": [
     {
       "id": "REQUIRED: unique within this brand",
@@ -33,6 +34,7 @@
     "dosageForm": "",
     "dosages": ["optional: the strengths the EHR's eRx form offers, for example 15 mg. Leave out for the generic 0.5, 1.0 and 2.4 mg"],
     "ndc": "optional: the product NDC, shown on the provider's PA form. Leave out to show the drug name only",
+    "secondProduct": { "name": "optional: a second product for the iAssist Commonly Prescribed row. Leave out to keep the decoy", "dosageForm": "", "jcode": "optional", "cptCode": "optional" },
     "paQuestions": [
       "optional: yes or no questions for the provider's PA form, in order. Leave out to build them from the indication, or use generic ones"
     ],

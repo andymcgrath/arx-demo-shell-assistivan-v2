@@ -32,13 +32,9 @@ import { useDemoStore } from "@/store/demoStore";
 import { isSticky } from "@/engine/workflow/screens";
 import { screenMapFor } from "@/workflows/screenMaps";
 
-import Header from "./components/Header";
-import Footer from "./components/Footer";
+import { useSkin } from "@/shell/skin";
 
 import LockScreen from "./pages/LockScreen";
-import SMSMessage from "./pages/SMSMessage";
-import PhoneVerification from "./pages/PhoneVerification";
-import OTPVerification from "./pages/OTPVerification";
 import Index from "./pages/Index";
 import CoverageSummary from "./pages/CoverageSummary";
 import ConfirmDetails from "./pages/ConfirmDetails";
@@ -49,14 +45,18 @@ import EnrollmentComplete from "./pages/EnrollmentComplete";
 import PAStatus from "./pages/PAStatus";
 import PADenied from "./pages/PADenied";
 import PAApproved from "./pages/PAApproved";
-import PaApprovedSms from "./pages/PaApprovedSms";
-import PaApprovedOtp from "./pages/PaApprovedOtp";
 import PapUpdateSms from "./pages/PapUpdateSms";
 import PapUpdateOtp from "./pages/PapUpdateOtp";
 import BenefitPricing from "./pages/BenefitPricing";
 import CopayEnroll from "./pages/CopayEnroll";
 import AssistanceChoice from "./pages/AssistanceChoice";
 import PharmacySelection from "./pages/PharmacySelection";
+import AdditionalMedications from "./pages/AdditionalMedications";
+import Allergies from "./pages/Allergies";
+import PharmacistConsult from "./pages/PharmacistConsult";
+import Articles from "./pages/Articles";
+import RequestRefill from "./pages/RequestRefill";
+import ReVerification from "./pages/ReVerification";
 import DeliveryAddress from "./pages/DeliveryAddress";
 import DeliveryDate from "./pages/DeliveryDate";
 import DeliveryPayment from "./pages/DeliveryPayment";
@@ -133,6 +133,11 @@ function StateDrivenNav() {
 
   // The denied-PA Bridge ships twice. When the second shipment starts, the order resets and the patient confirms the address
   // and date again, but the tracker screens are sticky. The start of the second shipment moves the patient on anyway.
+  // The shell fired a step from outside the phone (the Trigger panel, the rail's Next). Like an undo, the patient did not cause it,
+  // so the sticky-screen guard does not apply. Without it the rail moves on while the phone stays frozen on a tapped-onto screen.
+  const forceNavNonce = useDemoStore((s) => s.forceNavNonce);
+  const lastForceNavNonceRef = useRef(forceNavNonce);
+
   const dispenseLeg = useSelector(actor, (snapshot) => snapshot.context.workflowData.dispenseLeg);
   const lastLegRef = useRef(dispenseLeg);
 
@@ -141,6 +146,8 @@ function StateDrivenNav() {
     lastLegRef.current = dispenseLeg;
     const isUndo = undoNonce !== lastUndoNonceRef.current;
     lastUndoNonceRef.current = undoNonce;
+    const isForced = forceNavNonce !== lastForceNavNonceRef.current;
+    lastForceNavNonceRef.current = forceNavNonce;
     const isReset = resetNonce !== lastResetNonceRef.current || isUndo;
     lastResetNonceRef.current = resetNonce;
 
@@ -151,17 +158,18 @@ function StateDrivenNav() {
     // Don't interrupt delivery/order flows — user may have manually navigated.
     // A reset overrides this: the screen must always land on the correct step.
     const data = actor.getSnapshot().context.workflowData;
-    if (!isReset && !legStarted && isStaying(data.flowType, pathnameRef.current)) return;
+    if (!isReset && !isForced && !legStarted && isStaying(data.flowType, pathnameRef.current)) return;
 
     // A Reset or an Undo starts the history again. Any other move adds an entry, so Back returns to the screen before.
     navigate(targetRoute, isReset ? { reset: true } : undefined);
-  }, [targetRoute, navigate, resetNonce, undoNonce, dispenseLeg, actor]);
+  }, [targetRoute, navigate, resetNonce, undoNonce, forceNavNonce, dispenseLeg, actor]);
 
   return null;
 }
 
 
 function PatientRoutes() {
+  const { Header, Footer, SMSMessage, OTPVerification, PaApprovedSms, PaApprovedOtp } = useSkin();
   const ctx = useChatContext();
   const { pathname } = useLocation();
   const { workflowData } = usePersonaState('patient');
@@ -203,7 +211,6 @@ function PatientRoutes() {
         <Routes>
           <Route path="/lock-screen"          element={<LockScreen />} />
           <Route path="/sms-message"           element={<SMSMessage />} />
-          <Route path="/phone-verification"    element={<PhoneVerification />} />
           <Route path="/otp-verification"      element={<OTPVerification />} />
           <Route path="/"                      element={<Index />} />
           <Route path="/confirm-details"       element={<ConfirmDetails />} />
@@ -224,6 +231,9 @@ function PatientRoutes() {
           <Route path="/copay-enroll"          element={<CopayEnroll />} />
           <Route path="/assistance-choice"     element={<AssistanceChoice />} />
           <Route path="/pharmacy-selection"     element={<PharmacySelection />} />
+          <Route path="/additional-medications" element={<AdditionalMedications />} />
+          <Route path="/allergies"             element={<Allergies />} />
+          <Route path="/pharmacist-consult"    element={<PharmacistConsult />} />
           <Route path="/delivery-address"      element={<DeliveryAddress />} />
           <Route path="/delivery-date"         element={<DeliveryDate />} />
           <Route path="/delivery-payment"      element={<DeliveryPayment />} />
@@ -231,6 +241,9 @@ function PatientRoutes() {
           <Route path="/order-tracker"         element={<OrderTracker />} />
           <Route path="/order-shipped"         element={<OrderShipped />} />
           <Route path="/medication-delivered"  element={<MedicationDelivered />} />
+          <Route path="/articles"              element={<Articles />} />
+          <Route path="/request-refill"        element={<RequestRefill />} />
+          <Route path="/reverification"        element={<ReVerification />} />
           <Route path="/income-qualification"      element={<IncomeQualification />} />
           <Route path="/pap-income-verification"  element={<PapIncomeVerification />} />
           <Route path="/pap-enrollment-complete"  element={<PapEnrollmentComplete />} />

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="100px" height="66px" viewBox="0 0 100 66" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <!-- Generator: Sketch 50.2 (55047) - http://www.bohemiancoding.com/sketch -->
+    <title>AMR_Logo_Mark</title>
+    <desc>Created with Sketch.</desc>
+    <defs>
+        <polygon id="path-1" points="0.4695 0.1025 57.1125 0.1025 57.1125 41.4407 0.4695 41.4407"></polygon>
+    </defs>
+    <g id="Symbols" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="Icons-/-Header-Bug">
+            <g id="AMR_Logo_Mark">
+                <polygon id="Fill-1" fill="#D61634" points="43.67565 27.80545 68.37915 65.89645 79.05115 65.89645 48.99715 19.61045"></polygon>
+                <polygon id="Fill-2" fill="#D61634" points="35.34975 40.60435 51.74725 65.89685 62.41925 65.89685 40.67525 32.40335"></polygon>
+                <polygon id="Fill-3" fill="#2A66B1" points="62.7957 31.8019 84.9342 65.8949 97.9742 65.8949 75.8362 31.8019"></polygon>
+                <polygon id="Fill-4" fill="#2A66B1" points="42.46965 0.4999 0.00015 65.8974 13.04065 65.8974 55.51015 0.4999"></polygon>
+                <g id="Group-7" transform="translate(42.000000, 0.397500)">
+                    <mask id="mask-2" fill="white">
+                        <use xlink:href="#path-1"></use>
+                    </mask>
+                    <g id="Clip-6"></g>
+                    <path d="M49.853,5.5642 C45.68,2.0387 39.902,0.1022 34.1955,0.1022 L0.4695,0.1022 L6.9875,10.1387 L34.4355,10.1387 C41.3945,10.1387 47.0365,14.8982 47.0365,20.7717 C47.0365,26.6402 41.3945,31.4042 34.4355,31.4042 L20.796,31.4042 L27.3135,41.4407 L34.1955,41.4407 C36.1405,41.4407 38.0535,41.2142 39.902,40.7752 C43.465,39.9342 47.1035,38.2987 49.853,35.9792 C54.469,32.0882 57.1125,26.5432 57.1125,20.7717 C57.1125,14.9957 54.469,9.4552 49.853,5.5642" id="Fill-5" fill="#2A66B1" mask="url(#mask-2)"></path>
+                </g>
+            </g>
+        </g>
+    </g>
+</svg>

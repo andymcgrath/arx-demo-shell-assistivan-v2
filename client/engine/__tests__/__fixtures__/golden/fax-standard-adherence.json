@@ -1,0 +1,366 @@
+{
+  "flowType": "Fax_QS_PA_Approved",
+  "steps": [
+    {
+      "event": "REFERRAL_RECEIVED",
+      "accepted": true,
+      "route": "/sms-message",
+      "changed": {
+        "enrollmentStatus": "enrolled",
+        "enrollmentInviteSent": true
+      },
+      "newEvents": [
+        {
+          "eventType": "REFERRAL_RECEIVED",
+          "portal": "crm",
+          "workflowStep": 1
+        }
+      ]
+    },
+    {
+      "event": "INVITE",
+      "accepted": true,
+      "route": "/sms-message",
+      "changed": {
+        "patientInvited": true
+      },
+      "newEvents": [
+        {
+          "eventType": "INVITE",
+          "portal": "crm",
+          "workflowStep": 2
+        }
+      ]
+    },
+    {
+      "event": "VERIFY_SMS",
+      "accepted": true,
+      "route": "/otp-verification",
+      "changed": {
+        "smsVerified": true
+      },
+      "newEvents": [
+        {
+          "eventType": "VERIFY_SMS",
+          "portal": "patient",
+          "workflowStep": 3
+        }
+      ]
+    },
+    {
+      "event": "VERIFY_OTP",
+      "accepted": true,
+      "route": "/confirm-details",
+      "changed": {
+        "otpVerified": true
+      },
+      "newEvents": [
+        {
+          "eventType": "VERIFY_OTP",
+          "portal": "patient",
+          "workflowStep": 4
+        }
+      ]
+    },
+    {
+      "event": "CONFIRM_CONSENT",
+      "accepted": true,
+      "route": "/",
+      "changed": {
+        "enrollmentAcknowledged": true,
+        "consentStatus": "confirmed",
+        "biStatus": "running"
+      },
+      "newEvents": [
+        {
+          "eventType": "CONFIRM_CONSENT",
+          "portal": "patient",
+          "workflowStep": 5
+        },
+        {
+          "eventType": "RUN_BI",
+          "portal": "analytics",
+          "workflowStep": 6
+        }
+      ]
+    },
+    {
+      "event": "COMPLETE_BI",
+      "payload": {
+        "result": "coverage_found"
+      },
+      "accepted": true,
+      "route": "/",
+      "changed": {
+        "biStatus": "complete",
+        "biResult": "coverage_found"
+      },
+      "newEvents": [
+        {
+          "eventType": "COMPLETE_BI",
+          "portal": "analytics",
+          "workflowStep": 7
+        }
+      ]
+    },
+    {
+      "event": "SUBMIT_PA",
+      "accepted": true,
+      "route": "/",
+      "changed": {
+        "paStatus": "submitted",
+        "paSubmittedAt": "2026-01-15T12:00:00.000Z"
+      },
+      "newEvents": [
+        {
+          "eventType": "SUBMIT_PA",
+          "portal": "provider",
+          "workflowStep": 8
+        }
+      ]
+    },
+    {
+      "event": "APPROVE_PA",
+      "accepted": true,
+      "route": "/pa-approved",
+      "changed": {
+        "paStatus": "approved",
+        "dispatchStatus": "pending_selection",
+        "paApprovedAt": "2026-01-15T12:00:00.000Z"
+      },
+      "newEvents": [
+        {
+          "eventType": "APPROVE_PA",
+          "portal": "provider",
+          "workflowStep": 9
+        }
+      ]
+    },
+    {
+      "event": "ANNOUNCE_PA_APPROVED",
+      "accepted": true,
+      "route": "/pa-approved",
+      "changed": {
+        "paApprovalAnnounced": true
+      },
+      "newEvents": [
+        {
+          "eventType": "ANNOUNCE_PA_APPROVED",
+          "portal": "crm",
+          "workflowStep": 9
+        }
+      ]
+    },
+    {
+      "event": "SUBMIT_ADDITIONAL_MEDICATIONS",
+      "payload": {
+        "medications": []
+      },
+      "accepted": true,
+      "route": "/pa-approved",
+      "changed": {
+        "additionalMedicationsReviewed": true,
+        "additionalMedications": []
+      },
+      "newEvents": [
+        {
+          "eventType": "SUBMIT_ADDITIONAL_MEDICATIONS",
+          "portal": "patient",
+          "workflowStep": 9
+        }
+      ]
+    },
+    {
+      "event": "SUBMIT_ALLERGIES",
+      "payload": {
+        "allergies": []
+      },
+      "accepted": true,
+      "route": "/pa-approved",
+      "changed": {
+        "allergiesReviewed": true,
+        "allergies": []
+      },
+      "newEvents": [
+        {
+          "eventType": "SUBMIT_ALLERGIES",
+          "portal": "patient",
+          "workflowStep": 9
+        }
+      ]
+    },
+    {
+      "event": "ANSWER_PHARMACIST_CONSULT",
+      "payload": {
+        "requested": false
+      },
+      "accepted": true,
+      "route": "/pa-approved",
+      "changed": {
+        "pharmacistConsultAnswered": true,
+        "pharmacistConsultRequested": false
+      },
+      "newEvents": [
+        {
+          "eventType": "ANSWER_PHARMACIST_CONSULT",
+          "portal": "patient",
+          "workflowStep": 9
+        }
+      ]
+    },
+    {
+      "event": "SELECT_PHARMACY",
+      "payload": {
+        "pharmacy": {
+          "name": "Test Pharmacy",
+          "address": "1 Main St",
+          "city": "Orlando",
+          "state": "FL",
+          "zip": "32801",
+          "phone": "(555) 555-0100"
+        }
+      },
+      "accepted": true,
+      "route": "/order-tracker",
+      "changed": {
+        "dispatchStatus": "selected",
+        "selectedPharmacy": {
+          "name": "Test Pharmacy",
+          "address": "1 Main St",
+          "city": "Orlando",
+          "state": "FL",
+          "zip": "32801",
+          "phone": "(555) 555-0100"
+        }
+      },
+      "newEvents": [
+        {
+          "eventType": "SELECT_PHARMACY",
+          "portal": "crm",
+          "workflowStep": 5
+        }
+      ]
+    },
+    {
+      "event": "FILL_RX",
+      "accepted": true,
+      "route": "/order-tracker",
+      "changed": {
+        "pharmacyStatus": "processing",
+        "dispatchStatus": "dispatched"
+      },
+      "newEvents": [
+        {
+          "eventType": "FILL_RX",
+          "portal": "field",
+          "workflowStep": 10
+        }
+      ]
+    },
+    {
+      "event": "READY_RX",
+      "accepted": true,
+      "route": "/order-tracker",
+      "changed": {
+        "pharmacyStatus": "ready"
+      },
+      "newEvents": [
+        {
+          "eventType": "READY_RX",
+          "portal": "field",
+          "workflowStep": 10
+        }
+      ]
+    },
+    {
+      "event": "SHIP_RX",
+      "accepted": true,
+      "route": "/order-shipped",
+      "changed": {
+        "pharmacyStatus": "shipped"
+      },
+      "newEvents": [
+        {
+          "eventType": "SHIP_RX",
+          "portal": "field",
+          "workflowStep": 11
+        }
+      ]
+    },
+    {
+      "event": "DELIVER_RX",
+      "accepted": true,
+      "route": "/medication-delivered",
+      "changed": {
+        "pharmacyStatus": "delivered"
+      },
+      "newEvents": [
+        {
+          "eventType": "DELIVER_RX",
+          "portal": "field",
+          "workflowStep": 12
+        }
+      ]
+    },
+    {
+      "event": "VIEW_FIRST_DOSE_EDUCATION",
+      "accepted": true,
+      "route": "/medication-delivered",
+      "changed": {
+        "firstDoseEducationViewed": true
+      },
+      "newEvents": [
+        {
+          "eventType": "VIEW_FIRST_DOSE_EDUCATION",
+          "portal": "patient",
+          "workflowStep": 12
+        }
+      ]
+    },
+    {
+      "event": "VIEW_ARTICLES",
+      "accepted": true,
+      "route": "/medication-delivered",
+      "changed": {
+        "articlesViewed": true
+      },
+      "newEvents": [
+        {
+          "eventType": "VIEW_ARTICLES",
+          "portal": "patient",
+          "workflowStep": 12
+        }
+      ]
+    },
+    {
+      "event": "REQUEST_REFILL",
+      "accepted": true,
+      "route": "/medication-delivered",
+      "changed": {
+        "refillRequested": true
+      },
+      "newEvents": [
+        {
+          "eventType": "REQUEST_REFILL",
+          "portal": "patient",
+          "workflowStep": 12
+        }
+      ]
+    },
+    {
+      "event": "ACKNOWLEDGE_REVERIFICATION",
+      "accepted": true,
+      "route": "/medication-delivered",
+      "changed": {
+        "reVerificationAcknowledged": true
+      },
+      "newEvents": [
+        {
+          "eventType": "ACKNOWLEDGE_REVERIFICATION",
+          "portal": "patient",
+          "workflowStep": 12
+        }
+      ]
+    }
+  ]
+}

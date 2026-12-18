@@ -80,9 +80,10 @@ function ConsumerWebPortal({
   const [zip, setZip] = useState(() => patient.deliveryAddress.match(/\b(\d{5})(?:-\d{4})?\s*$/)?.[1] ?? "");
   const [ongoing, setOngoing] = useState("");
   // Undo of the submit puts the patient back on the Rx screen with their answers kept. Reset All remounts the page
-  // (see WebPortal), which starts at the intro.
+  // (see WebPortal), which starts at the intro. A submit the shell sends (the presenter's Skip) moves the page on to the results,
+  // as the patient's own submit does.
   useEffect(() => {
-    if (!submitted(w)) setStep((s) => (s === "results" ? "rx" : s));
+    setStep((s) => (submitted(w) ? "results" : s === "results" ? "rx" : s));
   }, [submitted(w)]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const next = () => setStep(STEPS[STEPS.indexOf(step) + 1]);

@@ -16,7 +16,6 @@ const assumeConsent = (d: { appealStatus: string; consentStatus: string }) => d.
 export const ENROLLMENT_SCREENS: Screen[] = [
   { path: "/", label: "Home", group: "" },
   { path: "/sms-message", label: "SMS Verification", group: "Enrollment" },
-  { path: "/phone-verification", label: "Phone Verification", group: "Enrollment", sticky: true },
   { path: "/otp-verification", label: "OTP Verification", group: "Enrollment" },
   { path: "/confirm-details", label: "Confirm Details & Consent", group: "Enrollment" },
   // Buy and Bill, patient consent by text: the patient confirms household size and income after consenting.

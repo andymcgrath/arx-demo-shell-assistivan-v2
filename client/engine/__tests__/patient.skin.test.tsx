@@ -1,0 +1,131 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { switchWorkflow, useActorStore } from "@/engine/actorSingleton";
+import { WorkflowProvider } from "@/engine/WorkflowProvider";
+import { PortalRouter, useLocation } from "@/lib/portalRouter";
+import { useDemoStore } from "@/store/demoStore";
+import { usePatientStore } from "@/store/patientStore";
+import { skinFor } from "@/shell/skin";
+import type { ViewId } from "@/brand/schema";
+import { startFlow } from "./harness";
+
+/**
+ * The two-factor screens in both skins. The patient skin changes the look and the code length (eight boxes, not six),
+ * never the check or the events. Each case runs against the default screen and the patient screen with the same
+ * expectation: the right code or digits send the same event and go to the same route, a wrong one does neither.
+ */
+
+const SKIN_CODES = { OTPVerification: "83145897", PaApprovedOtp: "20439761" } as const;
+
+let actor: ReturnType<typeof startFlow>;
+let sent: string[];
+
+beforeEach(() => {
+  sessionStorage.clear();
+  Element.prototype.scrollTo = () => {};
+  (window as any).scrollTo = () => {};
+  actor = startFlow("CoA_DTP");
+  switchWorkflow("CoA_DTP");
+  useActorStore.getState().setActor(actor as any);
+  sent = [];
+  const send = actor.send.bind(actor);
+  vi.spyOn(actor, "send").mockImplementation(((e: any) => {
+    sent.push(e.type);
+    return send(e);
+  }) as any);
+  useDemoStore.setState({ flowType: "CoA_DTP" } as any);
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+function Path() {
+  return <span data-testid="path">{useLocation().pathname}</span>;
+}
+
+function mount(slot: "OTPVerification" | "PaApprovedOtp", view: ViewId) {
+  const Screen = skinFor(view)[slot];
+  return render(
+    <WorkflowProvider>
+      <PortalRouter initialPath="/start">
+        <Screen />
+        <Path />
+      </PortalRouter>
+    </WorkflowProvider>,
+  );
+}
+
+const path = () => screen.getByTestId("path").textContent;
+
+/** Types a code the way the screen takes it: one box per digit for the eight-digit codes, one input for the default six. */
+function enterCode(view: ViewId, code: string) {
+  if (view === "full" && code.length === 6) {
+    fireEvent.change(screen.getByPlaceholderText("••••••"), { target: { value: code } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    return;
+  }
+  const boxes = screen.getAllByRole("textbox");
+  expect(boxes).toHaveLength(code.length);
+  code.split("").forEach((digit, i) => fireEvent.change(boxes[i], { target: { value: digit } }));
+}
+
+describe.each<ViewId>(["full", "patient"])("%s skin: enrollment code", (view) => {
+  // The first enrollment code is eight digits in both views.
+  const right = SKIN_CODES.OTPVerification;
+  const wrong = "00000000";
+
+  it("a wrong code shows the error and sends nothing", () => {
+    mount("OTPVerification", view);
+    enterCode(view, wrong);
+    expect(screen.getByText(/didn't match/i)).toBeTruthy();
+    expect(sent).not.toContain("VERIFY_OTP");
+    expect(path()).toBe("/start");
+  });
+
+  it("the right code sends VERIFY_OTP and goes to Confirm Details", () => {
+    mount("OTPVerification", view);
+    enterCode(view, right);
+    expect(sent).toContain("VERIFY_OTP");
+    expect(path()).toBe("/confirm-details");
+  });
+});
+
+describe("patient skin: PA-approved re-check", () => {
+  it("rejects a wrong code and keeps the patient on the screen", () => {
+    mount("PaApprovedOtp", "patient");
+    enterCode("patient", "00000000");
+    expect(screen.getByText(/didn't match/i)).toBeTruthy();
+    expect(sent).not.toContain("VERIFY_PA_APPROVED_OTP");
+    expect(path()).toBe("/start");
+  });
+
+  it("sends VERIFY_PA_APPROVED_OTP for the right code and leaves the screen", () => {
+    mount("PaApprovedOtp", "patient");
+    enterCode("patient", SKIN_CODES.PaApprovedOtp);
+    expect(sent).toContain("VERIFY_PA_APPROVED_OTP");
+    expect(path()).not.toBe("/start");
+  });
+});
+
+describe("patient skin: autofill bubble", () => {
+  it("fills the boxes with the code and then submits it, after a pause", () => {
+    vi.useFakeTimers();
+    try {
+      mount("OTPVerification", "patient");
+      const boxes = screen.getAllByRole("textbox");
+      fireEvent.focus(boxes[0]);
+      fireEvent.click(screen.getByText(SKIN_CODES.OTPVerification));
+      expect(sent).not.toContain("VERIFY_OTP");
+      act(() => {
+        vi.advanceTimersByTime(2000);
+      });
+      expect(sent).toContain("VERIFY_OTP");
+      expect(path()).toBe("/confirm-details");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

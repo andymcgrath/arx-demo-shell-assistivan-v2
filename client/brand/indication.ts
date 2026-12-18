@@ -18,7 +18,7 @@ export function indicationSummary(): string | null {
 
 export function indicationRationale(): string {
   const i = BRAND.program.indication;
-  return i ? i.rationale.replace("{drug}", BRAND.program.drugDisplayName) : "";
+  return i?.rationale ? i.rationale.replace("{drug}", BRAND.program.drugDisplayName) : "";
 }
 
 export function indicationTreatment(): string {

@@ -3,6 +3,9 @@ import type { ScenarioRecipe } from "./components";
 
 export type Portal = "crm" | "patient" | "provider" | "analytics" | "field";
 
+/** An app a person works in without it logging events: the Portals plus the Gateway tab, which only reports that it is on screen. */
+export type Surface = Portal | "gateway";
+
 /**
  * The patient a scenario starts with. Drug name and dosage form are not here: they come from the brand.
  * Every flow shares one patient today. A scenario overrides single fields through `patient`.
@@ -127,6 +130,11 @@ export interface ScenarioDefinition<Content = unknown> {
    * scenario whose recipe includes that module. Optional: a workflow with no recipes uses `scenarios` filters.
    */
   recipe?: ScenarioRecipe;
+  /**
+   * The journey this scenario tells, for a workflow whose scenarios tell different ones (CoAssist runs many). It wins over the
+   * workflow's own `journey`. Omit for none. Read it through `journeyFor` (workflows/definitions.ts).
+   */
+  journey?: JourneyPhase[];
 }
 
 /**
@@ -203,8 +211,53 @@ export interface Rule<E = any, C = any> {
   then?: Automation<E, C> | Automation<E, C>[];
   /** Ids of delayed automations to cancel when this rule runs. */
   cancel?: string[];
+  /**
+   * True when only an automation sends this event: the result an agent step reveals (the BI result, the PA decision, the
+   * appeal decision) or a step another rule starts (filing the appeal). The Trigger panel never offers it as a button,
+   * because the presenter does not pick a branch (the fork does). A test fails if an agent automation can send an event
+   * whose rule is not marked.
+   */
+  autoOnly?: boolean;
+  /**
+   * The app a person sends this event from. Without it, the first `emit.portal` says so, which is where the step shows in the
+   * log. Set it when the two differ: the CRM agent approves an application and the log entry shows on the patient's side.
+   * Without either, the Trigger panel does not offer the event.
+   */
+  from?: Surface;
+  /**
+   * The payload a person's form sends for this event, for a rule whose precondition reads the event (a prescriber's NPI and
+   * PIN, the Rules switch turned on). The Trigger panel and the guided Next send it, so the definition says what the event
+   * needs and no shell file keeps a list. Fields the person chooses (a pharmacy, a date) stay with the panel's own inputs.
+   */
+  probe?: (data: WorkflowData, scenario: ScenarioDefinition<C>) => Record<string, unknown>;
   /** Set false for UI signals (such as VIEW_STAGE) that should not become an UNDO step. Default true. */
   snapshot?: boolean;
+}
+
+/**
+ * One step of the journey a workflow tells, with what is happening behind it. Most of it (the payer, CRM staff, the provider
+ * portal) never shows on the patient's phone, so the "behind the scenes" panel reads these. `done` is judged on the data alone,
+ * so the panel never disagrees with the machine.
+ */
+export interface JourneyStep {
+  id: string;
+  label: string;
+  done: (data: WorkflowData) => boolean;
+  /** Plain words on who does the work and why. */
+  explainer: string;
+  /**
+   * The step applies only when this holds. Read it from the case's fork `choices`, which a demo fixes before the case starts,
+   * so the list of steps does not change under the presenter. Omit for a step every case takes.
+   */
+  when?: (data: WorkflowData) => boolean;
+}
+
+/** A named run of steps, for example "Benefits investigation". The first step not done is where the case is. */
+export interface JourneyPhase {
+  name: string;
+  /** A short line under the phase title, for example a turnaround time. */
+  note?: string;
+  steps: JourneyStep[];
 }
 
 export interface WorkflowDefinition<C = any> {
@@ -216,4 +269,6 @@ export interface WorkflowDefinition<C = any> {
   scenarios: Partial<Record<FlowType, ScenarioDefinition<C>>>;
   /** Scenario used when the machine starts without an input. */
   defaultFlowType: FlowType;
+  /** The journey the workflow tells, phase by phase, for the patient view's "behind the scenes" panel. Omit for none. */
+  journey?: JourneyPhase[];
 }

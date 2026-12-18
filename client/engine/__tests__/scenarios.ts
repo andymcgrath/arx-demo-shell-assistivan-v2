@@ -33,6 +33,12 @@ const paApprovedReverify: Step[] = [{ type: "VERIFY_PA_APPROVED_SMS" }, { type: 
 export const END_STATES = {
   /** The Rx was delivered. */
   delivered: (d: WorkflowData) => d.pharmacyStatus === "delivered",
+  /** The Rx was delivered, and the patient answered Triage's three intake questions on the way (Standard). */
+  triage_intake_answered: (d: WorkflowData) =>
+    d.pharmacyStatus === "delivered" && !!d.additionalMedicationsReviewed && !!d.allergiesReviewed && !!d.pharmacistConsultAnswered && d.pharmacistConsultRequested === true,
+  /** The Rx was delivered, an agent announced the PA, and the patient took every step after delivery (Standard). */
+  adherence_complete: (d: WorkflowData) =>
+    d.pharmacyStatus === "delivered" && !!d.paApprovalAnnounced && !!d.firstDoseEducationViewed && !!d.articlesViewed && !!d.refillRequested && !!d.reVerificationAcknowledged,
   /** The PA was denied and the scenario stops there. */
   pa_denied: (d: WorkflowData) => d.paStatus === "denied" && d.pharmacyStatus === "none",
   /** The Rx went to the provider, and the patient verified the transfer SMS. */
@@ -61,6 +67,13 @@ export interface Scenario {
   ignored?: number[];
 }
 
+/** Fork picks a scenario's own steps imply, which a demo in a brand file would pass as its choices. */
+export const DEMO_CHOICES: Record<string, Record<string, string>> = {
+  "coa-dtp-pa-denied-cash-offer": { pa: "denied" },
+  "coa-coverage-2-medical-covered-provider-transfer": { bi: "medical_covered" },
+  "coa-coverage-3-no-coverage-cash-pay": { bi: "no_coverage" },
+};
+
 export const SCENARIOS: Scenario[] = [
   // ── Standard (fax) and PAP. BI starts when the patient consents, so no RUN_BI step. ──
   {
@@ -74,6 +87,40 @@ export const SCENARIOS: Scenario[] = [
       { type: "SUBMIT_PA" }, { type: "APPROVE_PA" },
       { type: "SELECT_PHARMACY", pharmacy: PHARMACY },
       ...fulfillment,
+    ],
+  },
+  // Standard with the patient's Triage intake: other medications, allergies, then a pharmacist call, once the PA is approved
+  // and before the pharmacy fills. The intake gates nothing, so the golden path above runs without it.
+  {
+    name: "fax-standard-triage-intake",
+    endsAt: "triage_intake_answered",
+    flowType: "Fax_QS_PA_Approved",
+    steps: [
+      { type: "REFERRAL_RECEIVED" }, { type: "INVITE" }, ...verifyIdentity,
+      { type: "COMPLETE_BI", result: "coverage_found" },
+      { type: "SUBMIT_PA" }, { type: "APPROVE_PA" },
+      { type: "SUBMIT_ADDITIONAL_MEDICATIONS", medications: ["Metformin", "Vitamin D"] },
+      { type: "SUBMIT_ALLERGIES", allergies: ["Penicillin"] },
+      { type: "ANSWER_PHARMACIST_CONSULT", requested: true },
+      { type: "SELECT_PHARMACY", pharmacy: PHARMACY },
+      ...fulfillment,
+    ],
+  },
+  // Standard through to the end of the journey: an agent announces the approved PA, and after delivery the patient watches the
+  // first-dose guide, opens the articles, requests a refill, and opens the re-verification placeholder. The intake comes after the announcement.
+  {
+    name: "fax-standard-adherence",
+    endsAt: "adherence_complete",
+    flowType: "Fax_QS_PA_Approved",
+    steps: [
+      { type: "REFERRAL_RECEIVED" }, { type: "INVITE" }, ...verifyIdentity,
+      { type: "COMPLETE_BI", result: "coverage_found" },
+      { type: "SUBMIT_PA" }, { type: "APPROVE_PA" },
+      { type: "ANNOUNCE_PA_APPROVED" },
+      { type: "SUBMIT_ADDITIONAL_MEDICATIONS", medications: [] }, { type: "SUBMIT_ALLERGIES", allergies: [] }, { type: "ANSWER_PHARMACIST_CONSULT", requested: false },
+      { type: "SELECT_PHARMACY", pharmacy: PHARMACY },
+      ...fulfillment,
+      { type: "VIEW_FIRST_DOSE_EDUCATION" }, { type: "VIEW_ARTICLES" }, { type: "REQUEST_REFILL" }, { type: "ACKNOWLEDGE_REVERIFICATION" },
     ],
   },
   // PrES, an extra entry point on Standard (the `entry` fork's `pres` exit): the HCP's enrollment on the engagement site creates the case

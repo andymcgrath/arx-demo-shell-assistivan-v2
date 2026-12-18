@@ -5,7 +5,7 @@
  * `name` is optional: the Case Manager, Field team, Workforce, and Rules entries are roles, not named people.
  * All names are representative.
  */
-import type { PortalId } from "./DemoShell";
+import type { PortalId } from "./portals";
 
 export interface Persona {
   name?: string;

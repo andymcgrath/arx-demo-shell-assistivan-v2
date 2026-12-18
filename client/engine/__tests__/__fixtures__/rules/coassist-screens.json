@@ -39,10 +39,6 @@
               "path": "/sms-message"
             },
             {
-              "label": "Phone Verification",
-              "path": "/phone-verification"
-            },
-            {
               "label": "OTP Verification",
               "path": "/otp-verification"
             },
@@ -121,7 +117,6 @@
         }
       ],
       "sticky": [
-        "/phone-verification",
         "/enrollment-complete",
         "/pa-approved-sms",
         "/pa-approved-otp",
@@ -170,10 +165,6 @@
             {
               "label": "SMS Verification",
               "path": "/sms-message"
-            },
-            {
-              "label": "Phone Verification",
-              "path": "/phone-verification"
             },
             {
               "label": "OTP Verification",
@@ -258,7 +249,6 @@
         }
       ],
       "sticky": [
-        "/phone-verification",
         "/enrollment-complete",
         "/pa-approved-sms",
         "/pa-approved-otp",
@@ -313,10 +303,6 @@
             {
               "label": "SMS Verification",
               "path": "/sms-message"
-            },
-            {
-              "label": "Phone Verification",
-              "path": "/phone-verification"
             },
             {
               "label": "OTP Verification",
@@ -423,7 +409,6 @@
         }
       ],
       "sticky": [
-        "/phone-verification",
         "/enrollment-complete",
         "/pa-approved-sms",
         "/pa-approved-otp",
@@ -465,10 +450,6 @@
             {
               "label": "SMS Verification",
               "path": "/sms-message"
-            },
-            {
-              "label": "Phone Verification",
-              "path": "/phone-verification"
             },
             {
               "label": "OTP Verification",
@@ -525,7 +506,6 @@
         }
       ],
       "sticky": [
-        "/phone-verification",
         "/enrollment-complete",
         "/pa-approved-sms",
         "/pa-approved-otp",
@@ -566,10 +546,6 @@
             {
               "label": "SMS Verification",
               "path": "/sms-message"
-            },
-            {
-              "label": "Phone Verification",
-              "path": "/phone-verification"
             },
             {
               "label": "OTP Verification",
@@ -642,7 +618,6 @@
         }
       ],
       "sticky": [
-        "/phone-verification",
         "/enrollment-complete",
         "/delivery-address",
         "/delivery-date",
@@ -678,10 +653,6 @@
             {
               "label": "SMS Verification",
               "path": "/sms-message"
-            },
-            {
-              "label": "Phone Verification",
-              "path": "/phone-verification"
             },
             {
               "label": "OTP Verification",
@@ -741,7 +712,6 @@
         }
       ],
       "sticky": [
-        "/phone-verification",
         "/enrollment-complete",
         "/pa-approved-sms",
         "/pa-approved-otp",

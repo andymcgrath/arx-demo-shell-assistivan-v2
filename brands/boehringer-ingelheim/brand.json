@@ -2,6 +2,7 @@
   "slug": "boehringer-ingelheim",
   "name": "Boehringer Ingelheim",
   "title": "Jascayd Demo",
+  "enabledViews": ["full", "patient"],
   "demos": [
     {
       "id": "fax-qs-pa-approved",

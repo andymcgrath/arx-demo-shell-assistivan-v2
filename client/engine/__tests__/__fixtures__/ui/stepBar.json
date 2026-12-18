@@ -156,6 +156,430 @@
       }
     ]
   },
+  "fax-standard-triage-intake": {
+    "flowType": "Fax_QS_PA_Approved",
+    "labelSets": [
+      [
+        "Referral Received",
+        "Patient Enrolled",
+        "Benefits Investigation",
+        "Prior Authorization",
+        "Triage to Pharmacy",
+        "Rx Processing",
+        "Rx Shipped",
+        "Medication Delivered"
+      ]
+    ],
+    "steps": [
+      {
+        "after": "(start)",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 1,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "REFERRAL_RECEIVED",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 2,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "INVITE",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 2,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "VERIFY_SMS",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 2,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "VERIFY_OTP",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 2,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "CONFIRM_CONSENT",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 3,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "COMPLETE_BI",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 4,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "SUBMIT_PA",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 4,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "APPROVE_PA",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 5,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "SUBMIT_ADDITIONAL_MEDICATIONS",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 5,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "SUBMIT_ALLERGIES",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 5,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "ANSWER_PHARMACIST_CONSULT",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 5,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "SELECT_PHARMACY",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 5,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "FILL_RX",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 6,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "READY_RX",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 6,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "SHIP_RX",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 7,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "DELIVER_RX",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 9,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      }
+    ]
+  },
+  "fax-standard-adherence": {
+    "flowType": "Fax_QS_PA_Approved",
+    "labelSets": [
+      [
+        "Referral Received",
+        "Patient Enrolled",
+        "Benefits Investigation",
+        "Prior Authorization",
+        "Triage to Pharmacy",
+        "Rx Processing",
+        "Rx Shipped",
+        "Medication Delivered"
+      ]
+    ],
+    "steps": [
+      {
+        "after": "(start)",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 1,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "REFERRAL_RECEIVED",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 2,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "INVITE",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 2,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "VERIFY_SMS",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 2,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "VERIFY_OTP",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 2,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "CONFIRM_CONSENT",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 3,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "COMPLETE_BI",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 4,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "SUBMIT_PA",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 4,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "APPROVE_PA",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 5,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "ANNOUNCE_PA_APPROVED",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 5,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "SUBMIT_ADDITIONAL_MEDICATIONS",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 5,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "SUBMIT_ALLERGIES",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 5,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "ANSWER_PHARMACIST_CONSULT",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 5,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "SELECT_PHARMACY",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 5,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "FILL_RX",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 6,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "READY_RX",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 6,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "SHIP_RX",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 7,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "DELIVER_RX",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 9,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "VIEW_FIRST_DOSE_EDUCATION",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 9,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "VIEW_ARTICLES",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 9,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "REQUEST_REFILL",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 9,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      },
+      {
+        "after": "ACKNOWLEDGE_REVERIFICATION",
+        "labelSet": 0,
+        "done": null,
+        "workflowStep": 9,
+        "paRingApplies": true,
+        "rxRingsOff": false,
+        "rxProcessingStepN": 6,
+        "rxShippedStepN": 7
+      }
+    ]
+  },
   "fax-standard-pres": {
     "flowType": "Fax_QS_PA_Approved",
     "labelSets": [
