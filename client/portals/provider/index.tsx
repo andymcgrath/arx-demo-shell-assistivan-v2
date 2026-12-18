@@ -1,6 +1,7 @@
 import { PHARMACIES, type PharmacyOption } from "@/lib/prescriberPharmacies";
 import { useState, useEffect, useRef } from "react";
 import { usePatientStore, PATIENT_SEED } from "@/store/patientStore";
+import { useActiveProduct } from "@/store/activeProduct";
 import { BRAND } from "@/brand";
 import { paQuestionsFor } from "@/brand/paQuestions";
 import { usePaFormStore } from "@/store/paFormStore";
@@ -1025,7 +1026,7 @@ function IncomeVerifyStep({ onBack, onCancel, onNext }: { onBack: () => void; on
 
       <div className="pa-questions-section">
         <p style={{ fontSize: 13, color: "#3e3e3c", marginBottom: 16 }}>
-          Confirm that <strong>{patientName}</strong> meets income eligibility requirements for the {BRAND.program.drugDisplayName} free drug program. The program covers patients whose household income qualifies them for assistance.
+          Confirm that <strong>{patientName}</strong> meets income eligibility requirements for the {usePatientStore.getState().drugName} free drug program. The program covers patients whose household income qualifies them for assistance.
         </p>
 
         <div className="pa-question">
@@ -2299,7 +2300,8 @@ function CoaRxForm({
   onBack: () => void;
 }) {
   // The strengths come from the brand file (`program.dosages`). A brand with none shows the generic three.
-  const dosages = BRAND.program.dosages?.length ? BRAND.program.dosages : ["0.5 mg", "1.0 mg", "2.4 mg"];
+  const activeDosages = useActiveProduct().dosages;
+  const dosages = activeDosages?.length ? activeDosages : ["0.5 mg", "1.0 mg", "2.4 mg"];
   const [dosage, setDosage] = useState(dosages[0]);
   const [refills, setRefills] = useState("3");
   // Local to this screen on purpose — not written back to usePatientStore.

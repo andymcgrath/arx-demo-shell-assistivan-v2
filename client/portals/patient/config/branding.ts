@@ -19,6 +19,7 @@
 import { BRAND } from "@/brand";
 import { applyBrandCssVars } from "@/lib/applyBrandCssVars";
 import { withProgramDefaults } from "@/brand/program";
+import { getActiveProduct } from "@/store/activeProduct";
 
 const activeBrand = BRAND;
 
@@ -30,7 +31,24 @@ export const MANUFACTURER = {
   ),
 };
 
-export const PROGRAM = withProgramDefaults(activeBrand.program);
+/**
+ * The program as the patient screens read it. The drug fields (`name`, `drugDisplayName`, `dosageForm`, `dosages`,
+ * `assets`) follow the active product, so a case for the brand's second product reads as that product on every
+ * screen (see client/store/activeProduct.ts). They are getters: read them at render time, not in a module constant.
+ * Everything else is the brand's program as written.
+ */
+export const PROGRAM = (() => {
+  const program = withProgramDefaults(activeBrand.program);
+  const live = { ...program };
+  Object.defineProperties(live, {
+    name: { enumerable: true, get: () => getActiveProduct().name },
+    drugDisplayName: { enumerable: true, get: () => getActiveProduct().displayName },
+    dosageForm: { enumerable: true, get: () => getActiveProduct().dosageForm },
+    dosages: { enumerable: true, get: () => getActiveProduct().dosages },
+    assets: { enumerable: true, get: () => getActiveProduct().assets },
+  });
+  return live;
+})();
 
 export const CHATBOT_ICON = activeBrand.chatbotIcon;
 

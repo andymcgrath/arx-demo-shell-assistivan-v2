@@ -17,7 +17,6 @@ import {
   type FieldSPShipment,
   type FieldComment,
 } from "@/store/fieldStore";
-import { BRAND } from "@/brand";
 import { usePatientStore } from "@/store/patientStore";
 import { ymdToMdy } from "@/portals/iassist/data/submissionStatus";
 import { copayBalance, copayMemberId, COPAY_ANNUAL_MAX, money } from "@/portals/iassist/data/copayProgram";
@@ -39,6 +38,7 @@ import { caseDocumentOptions } from "@/workflows/caseDocumentOptions";
 import { usePersonaState } from "@/engine/WorkflowProvider";
 import type { BrandDocument } from "@/brand/schema";
 import { scenarioFacts } from "@/workflows/scenarioFacts";
+import { getActiveProduct } from "@/store/activeProduct";
 
 // This patient's one prescriber everywhere else in the app (Provider portal,
 // CRM's enrollment fax, iAssist, the live tasks above) — referenced by the
@@ -1853,8 +1853,8 @@ export default function FieldPortal() {
                           count={workflowDataNow.copayEnrolled ? 1 : 0}
                           columns={["Program", "Member ID", "Status", "Effective Date", "Annual Max", "Remaining Balance"]}
                           rows={workflowDataNow.copayEnrolled ? [[
-                            BRAND.program.name,
-                            copayMemberId(patientState.patientName, BRAND.program.name),
+                            getActiveProduct().name,
+                            copayMemberId(patientState.patientName, getActiveProduct().name),
                             "Active",
                             workflowDataNow.copayEnrolledAt ? workflowDataNow.copayEnrolledAt.slice(0, 10) : "---",
                             money(COPAY_ANNUAL_MAX),

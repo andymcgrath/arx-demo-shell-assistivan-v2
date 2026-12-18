@@ -182,9 +182,19 @@ export interface BrandConfig {
     ndc?: string;
     /**
      * A second product the client sells. It replaces the second decoy drug in the iAssist "Commonly Prescribed" row and
-     * the medication list. Optional. A brand with none keeps the decoy. `jcode` and `cptCode` prefill the billing codes.
+     * the medication list. When the HCP picks it, every screen shows it in place of the program's drug (see
+     * client/store/activeProduct.ts). Optional. A brand with none keeps the decoy. `displayName` defaults to `name`,
+     * `dosages` to the program's, `jcode` and `cptCode` prefill the billing codes, and the logos default to the program's.
      */
-    secondProduct?: { name: string; dosageForm: string; jcode?: string; cptCode?: string };
+    secondProduct?: {
+      name: string;
+      displayName?: string;
+      dosageForm: string;
+      dosages?: string[];
+      jcode?: string;
+      cptCode?: string;
+      assets?: BrandAssets;
+    };
     transferPartner?: { name: string; address?: string; city?: string; state?: string; zip?: string; phone?: string };
     /**
      * The copay program's offer, shown on the PES site's Benefit Pricing step. Optional. A brand with none skips that step.

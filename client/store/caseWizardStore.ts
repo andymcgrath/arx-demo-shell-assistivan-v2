@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { BRAND } from "@/brand";
 import { PATIENT_SEED } from "./patientStore";
+import { productAtMedicationIndex, setActiveProduct } from "./activeProduct";
 
 /**
  * caseWizardStore — persisted, session-scoped state for every step of the
@@ -112,6 +113,11 @@ export const MEDICATION_OPTIONS = [
   "Ramoni 20MG ORAL TABLET 30 EA",
   "Voloxivan 5MG/ML INJECTION 10ML VIAL",
 ];
+
+/** Makes the picked medication the case's active product. A decoy drug leaves the brand's program drug in place. */
+function syncActiveProduct(medication: string) {
+  setActiveProduct(productAtMedicationIndex(MEDICATION_OPTIONS.indexOf(medication)));
+}
 
 // JCode/CPT pairs keyed by medication — prefills Step 2's billing code
 // fields as soon as a medication is picked (from Step 2's own dropdown, or
@@ -414,13 +420,20 @@ export const useCaseWizardStore = create<CaseWizardStore>()(
     (set) => ({
       ...buildInitialState(),
       setPatient: (patch) => set((s) => ({ patient: { ...s.patient, ...patch } })),
-      setMedication: (patch) => set((s) => ({ medication: { ...s.medication, ...patch } })),
+      setMedication: (patch) => {
+        set((s) => ({ medication: { ...s.medication, ...patch } }));
+        if (patch.medication) syncActiveProduct(patch.medication);
+      },
       setInsurance: (patch) => set((s) => ({ insurance: { ...s.insurance, ...patch } })),
       setSelectedInsurance: (insurance) => set({ selectedInsurance: insurance }),
       setClinical: (patch) => set((s) => ({ clinical: { ...s.clinical, ...patch } })),
       setPA: (patch) => set((s) => ({ pa: { ...s.pa, ...patch } })),
       setRx: (patch) => set((s) => ({ rx: { ...s.rx, ...patch } })),
-      resetCaseWizard: () => set(buildInitialState()),
+      resetCaseWizard: () => {
+        const initial = buildInitialState();
+        set(initial);
+        syncActiveProduct(initial.medication.medication);
+      },
     }),
     {
       name: "arx-case-wizard",

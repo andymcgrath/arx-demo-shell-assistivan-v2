@@ -5,9 +5,9 @@
  */
 import { useEffect, useState } from "react";
 import { CheckCircle2, ChevronDown, ChevronUp, Loader2 } from "lucide-react";
-import { BRAND } from "@/brand";
 import CopayCardArt from "./CopayCardArt";
 import { benefitPeriod, COPAY_ANNUAL_MAX, money, spendOnCard, type CopayTransaction } from "../data/copayProgram";
+import { getActiveProduct } from "@/store/activeProduct";
 
 /** How long enrollment shows as working before the patient is enrolled. */
 const ENROLL_MS = 3000;
@@ -60,7 +60,7 @@ export default function CopayCard({
 
       {open && (
         <div className="border-t border-[#E8E8E8] px-4 py-4 space-y-4">
-          <p className="text-base font-semibold text-[#1D1D1D]">{BRAND.program.name}</p>
+          <p className="text-base font-semibold text-[#1D1D1D]">{getActiveProduct().name}</p>
 
           {!enrolled ? (
             <div className="space-y-3">

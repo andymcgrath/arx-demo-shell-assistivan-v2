@@ -74,7 +74,16 @@
     ],
     "secondProduct": {
       "name": "Injectafer",
+      "displayName": "Injectafer® (ferric carboxymaltose injection)",
       "dosageForm": "Injection, solution (for intravenous use)",
+      "dosages": [
+        "750 mg elemental iron/15 mL (50 mg/mL)",
+        "1,000 mg elemental iron/20 mL (50 mg/mL)"
+      ],
+      "assets": {
+        "logoColor": "/brands/american-regent/injectafer-logo-color.png",
+        "logoWhite": "/brands/american-regent/injectafer-logo-white.png"
+      },
       "jcode": "J1439",
       "cptCode": "96401"
     },

@@ -1,8 +1,8 @@
 import type { WorkflowData } from "@/engine/types";
 import { dateFromToday } from "@/lib/relativeDate";
-import { BRAND } from "@/brand";
 import { pspStages } from "../../pspStages";
 import type { Stage } from "../types";
+import { getActiveProduct } from "@/store/activeProduct";
 
 /**
  * Benefits Investigation. The variants differ in the "not started" line and in what the result says. Opening the stage
@@ -64,5 +64,5 @@ export const BI_BUILDERS = {
   buy_and_bill: withResult("Medical benefit covered (buy and bill); prior authorization required"),
   free_drug: withResult("No medical coverage found; free drug program"),
   /** CoAssist PAP: the result says whether the case went to the patient support program. See pspStages.ts. */
-  psp: (d: WorkflowData): Stage => pspStages(d, BRAND.program.name)[0],
+  psp: (d: WorkflowData): Stage => pspStages(d, getActiveProduct().name)[0],
 };

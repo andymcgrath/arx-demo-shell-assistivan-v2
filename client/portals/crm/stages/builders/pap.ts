@@ -1,8 +1,8 @@
 import type { WorkflowData } from "@/engine/types";
-import { BRAND } from "@/brand";
 import { dateFromToday } from "@/lib/relativeDate";
 import { pspStages } from "../../pspStages";
 import type { Stage } from "../types";
+import { getActiveProduct } from "@/store/activeProduct";
 
 /** PAP Enrollment (Fax PAP and PrES PAP): the stage that follows a BI with no insurance. */
 const pap = (d: WorkflowData): Stage =>
@@ -18,5 +18,5 @@ export const PAP_BUILDERS = { standard: pap };
 
 /** Patient Support Program Referral (CoAssist PAP). The text lives in pspStages.ts. */
 export const PSP_BUILDERS = {
-  standard: (d: WorkflowData): Stage => pspStages(d, BRAND.program.name)[1],
+  standard: (d: WorkflowData): Stage => pspStages(d, getActiveProduct().name)[1],
 };

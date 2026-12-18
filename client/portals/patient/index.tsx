@@ -29,6 +29,7 @@ import type { FlowType } from "@/engine/types";
 import { useWorkflowActor, usePersonaState } from "@/engine/WorkflowProvider";
 import { useSelector } from "@xstate/react";
 import { useDemoStore } from "@/store/demoStore";
+import { usePatientStore } from "@/store/patientStore";
 import { isSticky } from "@/engine/workflow/screens";
 import { screenMapFor } from "@/workflows/screenMaps";
 
@@ -171,6 +172,8 @@ function StateDrivenNav() {
 function PatientRoutes() {
   const { Header, Footer, SMSMessage, OTPVerification, PaApprovedSms, PaApprovedOtp } = useSkin();
   const ctx = useChatContext();
+  // The screens read the active product while they render. This re-renders them when the HCP's pick changes.
+  usePatientStore((s) => s.drugName);
   const { pathname } = useLocation();
   const { workflowData } = usePersonaState('patient');
 

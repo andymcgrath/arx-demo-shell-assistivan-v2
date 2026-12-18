@@ -1,8 +1,8 @@
 import type { CopayClaim } from "@/engine/types";
 import { SF_SECTION_BG, FieldRow, SF_BLUE } from "./SfPrimitives";
-import { BRAND } from "@/brand";
 import { copayMemberId } from "@/portals/iassist/data/copayProgram";
 import { ymdToMdy } from "@/portals/iassist/data/submissionStatus";
+import { getActiveProduct } from "@/store/activeProduct";
 
 interface CopayClaimModalProps {
   claim: CopayClaim;
@@ -25,10 +25,10 @@ export function CopayClaimModal({ claim, onClose, patientName }: CopayClaimModal
               <FieldRow label="Claim Number" value={claim.id} />
               <FieldRow label="Status" value={claim.status === "in_review" ? "In review" : claim.status === "paid" ? "Paid" : "Rejected"} />
               <FieldRow label="Patient" value={patientName} />
-              <FieldRow label="Program" value={BRAND.program.name} />
+              <FieldRow label="Program" value={getActiveProduct().name} />
             </div>
             <div>
-              <FieldRow label="Member ID" value={copayMemberId(patientName, BRAND.program.name)} />
+              <FieldRow label="Member ID" value={copayMemberId(patientName, getActiveProduct().name)} />
               <FieldRow label="Benefit Type" value="Medical drug" />
               <FieldRow label="Date of Service" value={ymdToMdy(claim.dateOfService)} />
               <FieldRow label="Submitted" value={`${ymdToMdy(claim.submittedAt.slice(0, 10))} via iAssist`} />
