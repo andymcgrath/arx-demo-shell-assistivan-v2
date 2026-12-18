@@ -1,9 +1,9 @@
 import type { WorkflowData } from "@/engine/types";
-import { BRAND } from "@/brand";
 import { dateFromToday } from "@/lib/relativeDate";
 import { copayBalance } from "@/portals/iassist/data/copayProgram";
 import { pspStages } from "../../pspStages";
 import type { Stage } from "../types";
+import { getActiveProduct } from "@/store/activeProduct";
 
 /** Financial Assistance. Each variant is a different program: none needed, free goods, copay, free drug. */
 
@@ -38,7 +38,7 @@ const copay = (d: WorkflowData): Stage => {
     isComplete: true,
     isNotStarted: false,
     fields: [
-      { label: "Financial Program", value: `${BRAND.program.name} Copay Program` },
+      { label: "Financial Program", value: `${getActiveProduct().name} Copay Program` },
       { label: "Remaining Balance", value: `$${copayBalance(d).toLocaleString("en-US", { minimumFractionDigits: 2 })}` },
       { label: "Effective Date", value: enrolledOn.toLocaleDateString() },
       { label: "Program Approval Date", value: enrolledOn.toLocaleDateString() },
@@ -52,7 +52,7 @@ const copay = (d: WorkflowData): Stage => {
 
 /** The free drug application: what the patient sent, then the agent's approval. */
 const freeDrugFields = (d: WorkflowData) => [
-  { label: "Financial Program", value: `${BRAND.program.name} Free Drug Program` },
+  { label: "Financial Program", value: `${getActiveProduct().name} Free Drug Program` },
   { label: "Credit Check Consent", value: d.creditCheckConsented ? "Yes" : null },
   { label: "Household Size", value: d.householdSize ?? null },
   { label: "Annual Household Income", value: d.householdIncome ? `$${Number(d.householdIncome).toLocaleString("en-US")}` : null },
@@ -65,7 +65,7 @@ const freeDrug = (d: WorkflowData): Stage =>
     : d.incomeStatus === "verified"
     ? { id: ID, name: NAME, statusLabel: "In Review", statusDetail: "Application received. Review and approve", isComplete: false, isNotStarted: false, fields: freeDrugFields(d), lastUpdated: dateFromToday(0).toLocaleDateString(), lastUpdatedAgo: "today" }
     : d.papSmsSent
-    ? { id: ID, name: NAME, statusLabel: "In Progress", statusDetail: "Application update sent. Awaiting the patient's credit check consent and income", isComplete: false, isNotStarted: false, fields: [{ label: "Financial Program", value: `${BRAND.program.name} Free Drug Program` }, { label: "Income Verification", value: "Pending" }], lastUpdated: dateFromToday(0).toLocaleDateString(), lastUpdatedAgo: "today" }
+    ? { id: ID, name: NAME, statusLabel: "In Progress", statusDetail: "Application update sent. Awaiting the patient's credit check consent and income", isComplete: false, isNotStarted: false, fields: [{ label: "Financial Program", value: `${getActiveProduct().name} Free Drug Program` }, { label: "Income Verification", value: "Pending" }], lastUpdated: dateFromToday(0).toLocaleDateString(), lastUpdatedAgo: "today" }
     : { id: ID, name: NAME, statusLabel: "Stage not started", statusDetail: d.biStatus === "complete" ? "Sending the application update" : "Awaiting BI result", isComplete: false, isNotStarted: true, fields: [{ label: "Financial Program", value: null }, { label: "Income Verification", value: null }], lastUpdated: null, lastUpdatedAgo: null };
 
 export const FA_BUILDERS = {
@@ -74,5 +74,5 @@ export const FA_BUILDERS = {
   copay,
   free_drug: freeDrug,
   /** CoAssist PAP: the income check after the referral to the patient support program. See pspStages.ts. */
-  income: (d: WorkflowData): Stage => pspStages(d, BRAND.program.name)[2],
+  income: (d: WorkflowData): Stage => pspStages(d, getActiveProduct().name)[2],
 };

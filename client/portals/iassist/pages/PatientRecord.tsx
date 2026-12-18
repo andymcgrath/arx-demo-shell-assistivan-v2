@@ -7,7 +7,6 @@ import { useEffect, useState } from "react";
 import { CheckCircle2, Clock, Circle, X } from "lucide-react";
 import { useNavigate } from "@/lib/portalRouter";
 import { usePersonaState } from "@/engine/WorkflowProvider";
-import { BRAND } from "@/brand";
 import { usePatientStore } from "@/store/patientStore";
 import PatientRecordSidebar from "../components/PatientRecordSidebar";
 import CopayClaimModal from "../components/CopayClaimModal";
@@ -17,6 +16,7 @@ import DocumentLinks, { downloadAll } from "../components/DocumentLinks";
 import { useRecipeModule } from "@/hooks/useRecipeModule";
 import { useFreeDrug } from "@/hooks/useFreeDrug";
 import { deriveDocuments, deriveStatusCards, formatDate, submissionSummary, ymdToMdy, type CardState } from "../data/submissionStatus";
+import { getActiveProduct } from "@/store/activeProduct";
 
 /** Done cards fill with the brand color, pending ones outline it, and idle ones stay gray. */
 const CARD_STYLE: Record<CardState, { box: string; icon: JSX.Element; title: string; body: string }> = {
@@ -31,7 +31,7 @@ export default function PatientRecord() {
   const patientName = usePatientStore((s) => s.patientName);
   const firstName = patientName.split(" ")[0] ?? patientName;
   const freeDrug = useFreeDrug();
-  const cards = deriveStatusCards(workflowData, firstName, BRAND.program.name, freeDrug);
+  const cards = deriveStatusCards(workflowData, firstName, getActiveProduct().name, freeDrug);
   const docs = deriveDocuments(workflowData, freeDrug);
   const submitted = workflowData.enrollmentStatus !== "none";
   // A recipe with `copay_claim` shows the button. A claim needs a copay enrollment and an approved PA (the machine enforces it).

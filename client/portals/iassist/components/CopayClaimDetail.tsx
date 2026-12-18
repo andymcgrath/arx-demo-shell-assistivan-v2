@@ -2,12 +2,12 @@
  * CopayClaimDetail: read-only detail for one filed copay claim. Opens from a History row on the patient record.
  */
 import { X } from "lucide-react";
-import { BRAND } from "@/brand";
 import { usePatientStore } from "@/store/patientStore";
 import type { CopayClaim } from "@/engine/types";
 import { formatDate, ymdToMdy } from "../data/submissionStatus";
 import { copayMemberId } from "../data/copayProgram";
 import DocumentLinks from "./DocumentLinks";
+import { getActiveProduct } from "@/store/activeProduct";
 
 const STATUS: Record<CopayClaim["status"], string> = { in_review: "In review", paid: "Paid", rejected: "Rejected" };
 
@@ -17,8 +17,8 @@ export default function CopayClaimDetail({ claim, onClose }: { claim: CopayClaim
     ["Claim number", claim.id],
     ["Status", STATUS[claim.status]],
     ["Patient", patientName],
-    ["Program", BRAND.program.name],
-    ["Member ID", copayMemberId(patientName, BRAND.program.name)],
+    ["Program", getActiveProduct().name],
+    ["Member ID", copayMemberId(patientName, getActiveProduct().name)],
     ["Benefit type", "Medical drug"],
     ["Date of service", ymdToMdy(claim.dateOfService)],
     ["Submitted", formatDate(claim.submittedAt)],

@@ -58,7 +58,9 @@ export const COPAY_PRE_ENROLL_OPTIONS: PricingOption[] = [
   {
     key: "self_pay",
     icon: Sparkles,
-    label: `${PROGRAM.drugDisplayName} Copay Program`,
+    get label() {
+      return `${PROGRAM.drugDisplayName} Copay Program`;
+    },
     price: 25,
     cadence: "/month",
     description: `As low as $25/month — enroll, then pick Retail or Mail Order for pickup or delivery at the discounted rate. No separate insurance approval needed.`,

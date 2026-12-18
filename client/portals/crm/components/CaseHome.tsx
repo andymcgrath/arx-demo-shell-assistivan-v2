@@ -11,10 +11,10 @@ import { SF_BLUE, FieldRow, SfLink, SF_SECTION_BG } from "./SfPrimitives";
 import { User, Settings, RefreshCw, ArrowUp, ArrowUpDown, ChevronDown, FileText } from "lucide-react";
 import { CASE_TABS, RIGHT_TABS, type RelatedDocument } from "../caseData";
 import { StageCard } from "./StageCard";
-import { BRAND } from "@/brand";
 import { copayMemberId, COPAY_ANNUAL_MAX, copayBalance } from "@/portals/iassist/data/copayProgram";
 import { ymdToMdy } from "@/portals/iassist/data/submissionStatus";
 import { getLiveWorkItems } from "@/engine/WorkflowEngine";
+import { getActiveProduct } from "@/store/activeProduct";
 
 interface CaseHomeProps {
   workflowData: WorkflowData;
@@ -455,8 +455,8 @@ export function CaseHome({ workflowData, patientName, caseNumber, stages, relate
             {copayEnrolled ? (
               <div className="grid grid-cols-2 gap-x-6 px-4 pt-1 pb-2">
                 <div>
-                  <FieldRow label="Program" value={BRAND.program.name} />
-                  <FieldRow label="Member ID" value={copayMemberId(patientName, BRAND.program.name)} />
+                  <FieldRow label="Program" value={getActiveProduct().name} />
+                  <FieldRow label="Member ID" value={copayMemberId(patientName, getActiveProduct().name)} />
                   <FieldRow label="Status" value="Active" />
                 </div>
                 <div>

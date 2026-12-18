@@ -3,18 +3,18 @@
  * card took effect, and what is left on it. Shown on the patient record once the HCP has enrolled the patient.
  */
 import { CheckCircle2 } from "lucide-react";
-import { BRAND } from "@/brand";
 import type { WorkflowData } from "@/engine/types";
 import { benefitPeriod, COPAY_ANNUAL_MAX, copayBalance, money } from "../data/copayProgram";
 import CopayCardArt, { useCopayMemberId } from "./CopayCardArt";
 import { formatDate } from "../data/submissionStatus";
+import { getActiveProduct } from "@/store/activeProduct";
 
 export default function CopayOnFile({ data }: { data: WorkflowData }) {
   const balance = copayBalance(data);
   const memberId = useCopayMemberId();
   const inReview = (data.copayClaims ?? []).filter((c) => c.status === "in_review").length;
   const rows: [string, string][] = [
-    ["Program", BRAND.program.name],
+    ["Program", getActiveProduct().name],
     ["Member ID", memberId],
     ["Effective date", formatDate(data.copayEnrolledAt ?? new Date().toISOString())],
     ["Benefit period", benefitPeriod()],

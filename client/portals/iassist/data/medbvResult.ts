@@ -1,11 +1,18 @@
-import { BRAND } from "@/brand";
+import { getActiveProduct } from "@/store/activeProduct";
 
 /**
  * The eMedBV result the demo shows, and the one-line summary the Insurance step displays once it has run.
  * Representative values, not a live payer response.
  */
 export const MEDBV_RESULT = {
-  product: { code: "J3590", coinsurance: "30%", paRequired: true },
+  product: {
+    /** The active product's J-code, or the generic unclassified-biologic code when the brand sets none. */
+    get code() {
+      return getActiveProduct().jcode ?? "J3590";
+    },
+    coinsurance: "30%",
+    paRequired: true,
+  },
   administration: { code: "CPT 96372", copay: "$75", paRequired: false },
   deductible: [
     { label: "Individual deductible", limit: 5000, met: 4000.15 },
@@ -23,7 +30,7 @@ export const money = (n: number) => `$${n.toLocaleString("en-US", { minimumFract
 export const medbvCovered = (biChoice: string | undefined) => biChoice !== "no_coverage";
 
 /** The brand's drug name, so the copy never hard-codes a medication. */
-export const medbvDrug = () => BRAND.program.drugDisplayName;
+export const medbvDrug = () => getActiveProduct().displayName;
 
 export const medbvHeadline = (covered: boolean) =>
   covered ? `eMedBV complete. ${medbvDrug()} covered, prior authorization required.` : "eMedBV complete. No medical coverage found.";
